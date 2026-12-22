@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EV Charging &amp; Smart Parking Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23f4c01e'/><path d='M10 26V6h7a6 6 0 010 12h-7' fill='none' stroke='%23172730' stroke-width='4'/></svg>">
+<style>
+/* Design tokens: tarmac, concrete, road paint, EV number-plate green, stop red */
+:root{--ink:#172730;--ink2:#54656d;--concrete:#e8ebe9;--paint:#fff;--line:#c6cdca;--yellow:#f4c01e;--green:#0b7d55;--green-soft:#dcefe6;--red:#c63d22;--red-soft:#f8e2dc;--deck:#22343e;--deck2:#2c424d;
+--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:16px/1.5 var(--body);background:var(--concrete);color:var(--ink);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--display);line-height:1.02;font-weight:700}
+h1{font-size:clamp(2.4rem,5vw,3.8rem);letter-spacing:-.01em}
+h2{font-size:1.75rem;margin-bottom:12px}h3{font-size:1.3rem;margin-bottom:6px}
+a{color:inherit}p{max-width:68ch}small,.muted{color:var(--ink2)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-4px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--ink);background:var(--ink);color:#fff;padding:9px 18px;border-radius:3px;cursor:pointer;font-weight:600;text-decoration:none}
+.btn:hover{background:#000}.btn.ghost{background:transparent;color:var(--ink)}.btn.ghost:hover{background:#fff}
+.btn.go{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}.btn.go:hover{filter:brightness(1.06)}
+.btn.green{background:var(--green);border-color:var(--green)}.btn.red{background:transparent;border-color:var(--red);color:var(--red)}
+.btn.sm{padding:3px 11px;font-size:.88rem}.btn:disabled{opacity:.4;cursor:not-allowed}
+.link{background:none;border:0;text-decoration:underline;cursor:pointer;padding:0;text-underline-offset:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
+.field{display:flex;flex-direction:column;gap:3px;font-weight:600;font-size:.9rem;min-width:0}
+input,select,textarea{background:var(--paint);border:1.5px solid var(--line);border-bottom:2px solid var(--ink);border-radius:2px;padding:8px 10px;width:100%;font-weight:400;font-size:1rem}
+input[type=checkbox]{width:auto;accent-color:var(--green)}input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--ink)}
+.form{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.form .wide{grid-column:1/-1}
+.err{color:var(--red);font-weight:600;min-height:1.4em}
+
+/* shell */
+.top{background:var(--ink);color:#fff;position:sticky;top:0;z-index:20;border-bottom:5px solid var(--yellow)}
+.bar{display:flex;align-items:center;gap:18px;padding:10px 28px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font:700 1.2rem/1 var(--display);margin-right:auto;text-decoration:none}
+.sign{width:36px;height:36px;border-radius:4px;background:var(--yellow);color:var(--ink);display:grid;place-items:center}
+.top .btn{border-color:#60727b;background:transparent;padding:5px 11px}
+.nav{display:flex;overflow-x:auto;padding:0 20px;gap:2px;scrollbar-width:thin}
+.nav a{display:flex;gap:7px;align-items:center;padding:9px 12px;text-decoration:none;white-space:nowrap;color:#c3ced3;font-weight:500;border-bottom:4px solid transparent}
+.nav a:hover{color:#fff}.nav a[aria-current]{color:#fff;border-color:#fff}
+.badge{background:var(--yellow);color:var(--ink);border-radius:20px;padding:0 7px;font-size:.75rem;font-weight:700}
+main{max-width:1240px;margin:0 auto;padding:30px 28px 90px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:24px}
+.split{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:36px;align-items:start}
+.halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;align-items:start}
+section+section,.stack>*+*{margin-top:30px}.split>section+section,.halves>section+section{margin-top:0}
+
+/* ruled lists instead of card grids */
+.list{list-style:none;border-top:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);align-items:center}
+.list li b{font-size:1.02rem}
+.empty{padding:24px;border:2px dashed var(--line);text-align:center;color:var(--ink2)}
+.tag{display:inline-block;padding:0 8px;border-radius:2px;font-size:.82rem;font-weight:600;background:#d9dedc}
+.tag.g{background:var(--green-soft);color:#075c3f}.tag.r{background:var(--red-soft);color:#8e2a15}.tag.y{background:#fdeeb8;color:#634c00}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:6px 10px 6px 0;white-space:nowrap}td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
+
+/* number plate: green for EV, white otherwise, as on Indian roads */
+.plate{display:inline-flex;align-items:center;font:700 1.08rem/1 var(--display);letter-spacing:.07em;background:#fff;color:#111;border:2px solid #111;border-radius:4px;padding:4px 9px 4px 0;white-space:nowrap}
+.plate:before{content:"IND";font-size:.55rem;color:#1c3f94;padding:0 5px;letter-spacing:0}
+.plate.ev{background:var(--green);color:#fff;border-color:#fff;box-shadow:0 0 0 1.5px var(--green)}.plate.ev:before{color:#fff}
+
+/* the deck: top-down parking floor */
+.deck{background:var(--deck);color:#fff;border-radius:6px;padding:18px;background-image:radial-gradient(#ffffff0d 1px,transparent 1px);background-size:7px 7px}
+.bays{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.bay{position:relative;height:118px;background:transparent;border:0;border-left:3px solid #ffffffb0;border-right:3px solid #ffffffb0;margin-left:-3px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 2px}
+.bays.upper .bay{border-top:3px solid #ffffffb0}.bays.lower .bay{border-bottom:3px solid #ffffffb0}
+.bay:hover{background:var(--deck2)}.bay b{font:700 1.05rem var(--display)}
+.bay svg.car{width:38px;height:64px}
+.bay .st{font-size:.7rem;color:#d3dde1}.bay.free .st{color:#8ee0bd}
+.bay.sel{background:#f4c01e33;outline:3px solid var(--yellow);outline-offset:-3px}
+.bay.fault{background:repeating-linear-gradient(45deg,#c63d2255 0 8px,transparent 8px 16px)}
+.bay.dim{opacity:.3}
+.bay .bolt{position:absolute;right:4px;top:4px;color:var(--yellow)}.bay .bolt .icon{width:16px;height:16px}
+.lane{height:54px;display:flex;align-items:center;justify-content:space-around;margin:4px 0;color:var(--yellow);font:600 .95rem var(--display);border-top:2px dashed #f4c01e66;border-bottom:2px dashed #f4c01e66}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;margin-top:12px;color:#d3dde1}
+.key i{display:inline-block;width:11px;height:11px;margin-right:5px;background:var(--c)}
+
+/* parking ticket stub */
+.ticket{background:var(--paint);display:grid;grid-template-columns:minmax(0,1fr) 190px;margin-bottom:18px;border-top:6px solid var(--ink)}
+.ticket>div{padding:16px 20px}.ticket .stub{border-left:3px dashed var(--concrete);text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;justify-content:center}
+.ticket .stub img,.ticket .stub table{width:120px;height:120px;margin:auto}
+.big{font:700 2.5rem/1 var(--display)}
+.receipt{background:var(--paint);padding:20px;font-variant-numeric:tabular-nums}
+.receipt div{display:flex;justify-content:space-between;gap:14px;padding:4px 0}.receipt .total{border-top:2px solid var(--ink);margin-top:8px;font:700 1.6rem var(--display)}
+.panel{background:var(--paint);padding:22px}
+.gauge{width:100%;max-width:300px;display:block;margin:auto}
+.strip{display:flex;flex-wrap:wrap;border-block:2px solid var(--ink);margin-bottom:28px}
+.strip div{flex:1 1 150px;padding:12px 18px 12px 0}.strip strong{display:block;font:700 2.3rem/1 var(--display)}
+.chart{width:100%;height:auto}
+
+/* sign-in */
+.gate{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100vh}
+.gate .art{background:var(--ink);color:#fff;padding:44px;display:flex;flex-direction:column;gap:28px;justify-content:space-between;overflow:hidden}
+.gate .art h1{font-size:clamp(2.8rem,5.5vw,5rem);max-width:11ch;line-height:.95}
+.gate .form-side{padding:44px;max-width:520px;width:100%;margin:auto}
+.barrier{height:16px;background:repeating-linear-gradient(115deg,var(--yellow) 0 26px,var(--ink) 26px 52px);border-block:2px solid var(--yellow)}
+.tabs{display:flex;gap:20px;border-bottom:2px solid var(--line);margin:14px 0 18px}.tabs button{background:none;border:0;padding:8px 0;cursor:pointer;font-weight:600;border-bottom:4px solid transparent;margin-bottom:-2px}.tabs button[aria-selected=true]{border-color:var(--ink)}
+.captcha{display:flex;gap:8px;align-items:center}.captcha canvas{border:1.5px solid var(--line);background:#fff}
+.demo button{margin:0 6px 6px 0}
+
+dialog{border:0;border-top:6px solid var(--yellow);padding:24px;width:min(560px,94vw);max-height:90vh;background:var(--concrete);color:var(--ink);margin:auto}
+dialog::backdrop{background:#0e1b22b3}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:50;display:grid;gap:8px;max-width:min(380px,92vw)}
+.toast{background:var(--ink);color:#fff;padding:12px 16px;border-left:6px solid var(--green)}.toast.bad{border-color:var(--red)}
+.clock{font-variant-numeric:tabular-nums}
+
+@media(max-width:920px){.split,.halves,.gate{grid-template-columns:minmax(0,1fr)}.gate .art{padding:28px}.gate .form-side{padding:26px 20px}}
+@media(max-width:640px){main{padding:20px 14px 90px}.bar{padding:8px 14px;gap:8px}.brand{font-size:1rem;width:100%}.nav{padding:0 6px}.form{grid-template-columns:minmax(0,1fr)}
+.bays{grid-template-columns:repeat(3,minmax(0,1fr))}.bays .bay{border-block:3px solid #ffffffb0}.ticket{grid-template-columns:minmax(0,1fr)}.ticket .stub{border-left:0;border-top:3px dashed var(--concrete)}}
+@media print{.top,#toasts,.noprint{display:none}body{background:#fff}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(min-width:921px){.nav{flex-wrap:wrap;overflow:visible}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="modal"></dialog>
+<div id="toasts" aria-live="polite"></div>
+<noscript>This application needs JavaScript.</noscript>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+"use strict";
+/* Business rules (Section 8 of the Experiment 2 document). Pure functions only. */
+const RULES={maxActive:3,maxExtensions:2,overGrace:15,overBlock:30,overFee:30,idleGrace:10,idleFee:2,noShowAfter:15,noShowFee:50,cancelFreeBefore:30,cancelFee:20,lateFeeDay:10,lateFeeCap:100,blockAfterDays:7,freeExit:10};
+const MIN=60000,HOUR=3600000,DAY=86400000;
+const Rules={
+  startedHours:ms=>Math.max(1,Math.ceil(ms/HOUR)),
+  walkInCharge:(ms,rate)=>ms<=RULES.freeExit*MIN?0:Rules.startedHours(ms)*rate,
+  overstayFee:(bookedEnd,exit)=>exit-bookedEnd<=RULES.overGrace*MIN?0:Math.ceil((exit-bookedEnd)/(RULES.overBlock*MIN))*RULES.overFee,
+  idleFee:(done,unplug)=>Math.max(0,Math.floor((unplug-done)/MIN)-RULES.idleGrace)*RULES.idleFee,
+  energyCharge:(kwh,rate)=>Math.round(kwh*rate*100)/100,
+  cancelFee:(start,now)=>start-now>=RULES.cancelFreeBefore*MIN?0:RULES.cancelFee,
+  lateFee:(billed,now)=>Math.min(RULES.lateFeeCap,Math.max(0,Math.floor((now-billed)/DAY))*RULES.lateFeeDay),
+  overlaps:(a1,a2,b1,b2)=>a1<b2&&b1<a2
+};
+
+/* Data model: one collection per entity in the ER diagram, plus audit and refunds. */
+const STORE='evcsp-data-v1';
+let db, offset=0, sandbox=false;
+const clock=()=>Date.now()+offset;
+const hash=s=>{let h=2166136261;for(const c of 'evcsp:'+s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16)}; /* demo only: a real system hashes on the server */
+const uid=p=>p+(++db.seq);
+function seed(){
+  db={seq:1000,release:3,offset:0,users:[],vehicles:[],lots:[],slots:[],reservations:[],sessions:[],chargers:[],chargingSessions:[],plans:[],payments:[],staff:[],tags:[],passes:[],waitlist:[],penalties:[],walletTxns:[],coupons:[],notifications:[],feedback:[],tickets:[],audit:[],refunds:[]};
+  const now=clock();
+  const user=(id,name,email,role,wallet=0)=>db.users.push({id,name,email,phone:'90000'+String(10000+db.users.length),pass:hash('Demo@123'),role,wallet,points:0,favs:[],active:true,blockedUntil:0,joined:now-40*DAY});
+  user('U1','Rohit K','driver@demo.in','driver',500);user('U2','Anita Raman','anita@demo.in','driver',300);user('U3','Gate Attendant','attendant@demo.in','attendant');user('U4','Lot Admin','admin@demo.in','admin');user('U5','Charger Technician','tech@demo.in','technician');user('U6','Vikram S','vikram@demo.in','driver',100);
+  const veh=(id,userId,reg,model,type,ev,connector,battery)=>db.vehicles.push({id,userId,reg,model,type,ev,connector,battery});
+  veh('V1','U1','TN09EV2025','Tata Nexon EV','Car',true,'CCS2',40);veh('V2','U1','TN22BK4418','Honda City','Car',false,'',0);veh('V3','U2','TN10AR7781','MG ZS EV','Car',true,'CCS2',50);veh('V4','U6','TN07VS1234','Tata Tiago EV','Car',true,'Type 2',24);veh('V5','U6','TN45QX9090','TVS iQube','Two-wheeler',true,'Bharat AC-001',3);
+  db.plans.push({id:'P1',name:'Standard',parking:40,ac:15,dc:22,pass:1200});
+  [['L1','Velachery Central Mall','Velachery',12.978,80.221,6,23],['L2','VIT Chennai Campus','Vandalur Road',12.841,80.154,0,24],['L3','OMR Tech Park','Sholinganallur',12.901,80.228,0,24]].forEach(([id,name,area,lat,lng,open,close],li)=>{
+    db.lots.push({id,name,area,lat,lng,open,close});
+    for(let i=0;i<18;i++){const row=i<6?'A':i<12?'B':'C';
+      const type=i<6?'EV':i===11?'Accessible':i>=15?'Two-wheeler':'Normal';
+      const s={id:id+'-'+row+(i%6+1),lotId:id,no:row+(i%6+1),type,blocked:false};db.slots.push(s);
+      if(i<6){const dc=i<3;db.chargers.push({id:'CH-'+id+'-'+(i+1),slotId:s.id,name:(dc?'DC fast ':'AC ')+(i+1),kind:dc?'DC':'AC',connector:dc?'CCS2':i===5?'Bharat AC-001':'Type 2',kw:dc?30:i===5?3.3:7.4,status:li===0&&i===4?'Faulty':'Available',updated:now})}}
+  });
+  db.tickets.push({id:'TK1',chargerId:'CH-L1-5',empId:'EMP3',issue:'Connector latch broken',reported:now-DAY,resolved:0,status:'Open'});
+  db.staff.push({id:'EMP1',userId:'U3',lotId:'L2',designation:'Attendant',shift:'Day'},{id:'EMP2',userId:'U4',lotId:'L2',designation:'Lot manager',shift:'Day'},{id:'EMP3',userId:'U5',lotId:'L1',designation:'Technician',shift:'Day'});
+  db.coupons.push({id:'C1',code:'GREEN10',percent:10,from:now-DAY*30,to:now+DAY*90},{id:'C2',code:'OFFPEAK20',percent:20,from:now-DAY*30,to:now+DAY*30});
+  db.tags.push({id:'T1',vehicleId:'V1',type:'FASTag',code:'FT-345281',issued:now-DAY*60,expires:now+DAY*700});
+  // live occupancy, so the floor is never empty
+  [['L2-B1','V3','U2',-1.2,1.5],['L2-C2','V4','U6',-.5,2],['L1-B3','V3','U2',2.5,4]].forEach(([slot,v,u,a,b],i)=>{
+    const r={id:'BK'+(900+i),userId:u,vehicleId:v,slotId:slot,start:now+a*HOUR,end:now+b*HOUR,status:a<0?'Checked in':'Booked',extensions:0,created:now-DAY};db.reservations.push(r);
+    if(a<0)db.sessions.push({id:'PS'+(900+i),vehicleId:v,slotId:slot,resId:r.id,entry:r.start,exit:0,mode:'QR code',amount:0})});
+  for(let d=1;d<=7;d++)for(let k=0;k<2+(d*3)%4;k++){const amt=80+((d*7+k*13)%9)*40,kwh=(d*5+k*7)%20;
+    db.payments.push({id:'PY'+d+k,userId:'U6',sessionId:'',purpose:'Parking and charging',date:now-d*DAY+k*HOUR,billed:now-d*DAY,total:amt,method:['UPI','Cash','Wallet'][k%3],status:'Paid',lines:[['Parking',amt]],kwh,lotId:['L1','L2','L3'][k%3]})}
+  db.feedback.push({id:'FB1',userId:'U2',lotId:'L2',rating:4,text:'Charger was free when the app said so.',date:now-2*DAY,status:'Closed'});
+  save();
+}
+function save(){if(sandbox)return;db.offset=offset;try{localStorage.setItem(STORE,JSON.stringify(db))}catch(e){/* preview sandboxes may block storage; app keeps working in memory */}}
+function load(){try{const raw=localStorage.getItem(STORE);if(raw){db=JSON.parse(raw);offset=db.offset||0;return}}catch(e){}seed()}
+
+/* All changes to data go through these functions, so screens and tests share one set of rules. */
+const get=(c,id)=>db[c].find(x=>x.id===id);
+const fail=m=>{throw new Error(m)};
+const need=(ok,m)=>{if(!ok)fail(m)};
+const plan=()=>db.plans[0];
+const lotOf=slotId=>get('lots',get('slots',slotId).lotId);
+const chargerAt=slotId=>db.chargers.find(c=>c.slotId===slotId);
+const fmt=t=>new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+const money=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN');
+const active=r=>r.status==='Booked'||r.status==='Checked in';
+const openSession=f=>db.sessions.find(s=>!s.exit&&f(s));
+const notify=(userId,type,text)=>db.notifications.unshift({id:uid('N'),userId,type,text,date:clock(),read:false});
+const audit=(userId,action)=>db.audit.unshift({id:uid('A'),userId,action,date:clock()});
+const unpaidBills=u=>db.payments.filter(p=>p.userId===u&&p.status==='Unpaid');
+const openPenalties=u=>db.penalties.filter(p=>p.userId===u&&p.status==='Unpaid');
+const dues=u=>unpaidBills(u).reduce((a,b)=>a+b.total+Rules.lateFee(b.billed,clock()),0)+openPenalties(u).reduce((a,b)=>a+b.amount+Rules.lateFee(b.date,clock()),0);
+const hasPass=(u,lotId,t)=>db.passes.some(p=>p.userId===u&&p.lotId===lotId&&p.start<=t&&t<=p.end);
+
+const Svc={
+  register({name,email,phone,password}){
+    name=(name||'').trim();email=(email||'').trim().toLowerCase();
+    need(name.length>=2,'Enter your full name.');need(/^\S+@\S+\.\S+$/.test(email),'Enter a valid email address.');
+    need(/^[6-9]\d{9}$|^90000\d{5}$/.test(phone),'Enter a 10-digit mobile number.');
+    need(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password),'Password needs 8 or more characters with a letter and a number.');
+    need(!db.users.some(u=>u.email===email),'That email is already registered. Sign in instead.');
+    need(!db.users.some(u=>u.phone===phone),'That mobile number is already registered.');
+    const u={id:uid('U'),name,email,phone,pass:hash(password),role:'driver',wallet:0,points:0,favs:[],active:true,blockedUntil:0,joined:clock()};db.users.push(u);return u},
+  login(id,password){
+    const u=db.users.find(x=>x.email===String(id).trim().toLowerCase()||x.phone===String(id).trim());
+    need(u&&u.pass===hash(password),'Email, phone or password is incorrect.');need(u.active,'This account is deactivated.');return u},
+  addVehicle(userId,{reg,model,type,connector,battery}){
+    reg=(reg||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    need(/^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{4}$/.test(reg),'Enter the number like TN09AB1234.');
+    need(!db.vehicles.some(v=>v.reg===reg&&!v.removed),'That vehicle is already registered.');need(model&&model.trim(),'Enter the vehicle model.');
+    const ev=!!connector;need(!ev||+battery>0,'Enter the battery size in kWh.');
+    const v={id:uid('V'),userId,reg,model:model.trim(),type,ev,connector:connector||'',battery:ev?+battery:0};db.vehicles.push(v);return v},
+  /* returns a reason string if the slot cannot be used, else '' */
+  clash(slotId,start,end,vehicle,ignore){
+    const s=get('slots',slotId),ch=chargerAt(slotId);
+    if(s.blocked)return 'This bay is blocked by the admin.';
+    if(vehicle){
+      if(s.type==='EV'&&!vehicle.ev)return 'Only electric vehicles can use charging bays.';
+      if((vehicle.type==='Two-wheeler')!==(s.type==='Two-wheeler')&&!(s.type==='EV'&&ch.connector==='Bharat AC-001'&&vehicle.type==='Two-wheeler'))return 'This bay does not fit your vehicle type.';
+      if(ch&&s.type==='EV'&&ch.connector!==vehicle.connector)return `This charger is ${ch.connector}; your vehicle needs ${vehicle.connector}.`;
+    }
+    if(ch&&s.type==='EV'&&(ch.status==='Faulty'||ch.status==='Offline'))return 'The charger on this bay is out of service.';
+    if(db.reservations.some(r=>r.id!==ignore&&r.slotId===slotId&&active(r)&&Rules.overlaps(start,end,r.start,r.end)))return 'Already booked for part of that time.';
+    const occ=openSession(x=>x.slotId===slotId&&x.resId!==ignore);
+    if(occ&&start<=clock()+15*MIN)return 'A vehicle is parked there now.';
+    return ''},
+  checkWindow(lot,start,end){
+    need(start&&end,'Choose a start and end time.');need(end>start,'End time must be later than start time.');
+    need(end-start>=30*MIN&&end-start<=12*HOUR,'A booking can be 30 minutes to 12 hours.');
+    need(start>=clock()-5*MIN,'Start time is in the past.');
+    if(!(lot.open===0&&lot.close===24)){const a=new Date(start),b=new Date(end);need(a.getHours()>=lot.open&&a.toDateString()===b.toDateString()&&b.getHours()+b.getMinutes()/60<=lot.close,`${lot.name} is open ${lot.open}:00 to ${lot.close}:00.`)}},
+  reserve({userId,vehicleId,slotId,start,end}){
+    const u=get('users',userId),v=get('vehicles',vehicleId);need(v&&v.userId===userId,'Choose one of your vehicles.');
+    need(!(u.blockedUntil>clock()),'Your account is restricted until '+fmt(u.blockedUntil)+'.');
+    need(!unpaidBills(userId).some(p=>clock()-p.billed>RULES.blockAfterDays*DAY)&&!openPenalties(userId).some(p=>clock()-p.date>RULES.blockAfterDays*DAY),'Clear dues older than 7 days before booking.');
+    need(db.reservations.filter(r=>r.userId===userId&&active(r)).length<RULES.maxActive,`Booking limit reached: ${RULES.maxActive} active bookings at a time.`);
+    this.checkWindow(lotOf(slotId),start,end);
+    need(!db.reservations.some(r=>r.vehicleId===vehicleId&&active(r)&&Rules.overlaps(start,end,r.start,r.end)),'This vehicle already has a booking at that time.');
+    const why=this.clash(slotId,start,end,v);need(!why,why);
+    const r={id:uid('BK'),userId,vehicleId,slotId,start,end,status:'Booked',extensions:0,created:clock()};db.reservations.push(r);
+    notify(userId,'Booking',`${r.id} confirmed: bay ${get('slots',slotId).no}, ${fmt(start)}.`);return r},
+  recurring(args,weekdays){need(weekdays.length,'Pick at least one weekday.');const made=[],skipped=[];
+    for(let i=0;i<7;i++){const d=new Date(args.start+i*DAY).getDay();if(!weekdays.includes(d))continue;try{made.push(this.reserve({...args,start:args.start+i*DAY,end:args.end+i*DAY}))}catch(e){skipped.push(e.message)}}
+    need(made.length,skipped[0]||'No matching days in the next week.');return {made,skipped}},
+  modify(id,{vehicleId,start,end}){const r=get('reservations',id);need(r.status==='Booked','Only bookings not yet checked in can be changed.');
+    this.checkWindow(lotOf(r.slotId),start,end);const why=this.clash(r.slotId,start,end,get('vehicles',vehicleId),id);need(!why,why);
+    Object.assign(r,{vehicleId,start,end,modified:clock(),reminded:false});notify(r.userId,'Booking',id+' was updated.')},
+  penalty(userId,type,amount,refs={}){if(amount<=0)return null;const p={id:uid('PN'),userId,type,amount,date:clock(),status:'Unpaid',...refs};db.penalties.push(p);notify(userId,'Penalty',`${type}: ${money(amount)} added to your dues.`);return p},
+  cancel(id,reason){const r=get('reservations',id);need(r.status==='Booked','Only an upcoming booking can be cancelled.');
+    const fee=db.release>1?Rules.cancelFee(r.start,clock()):0;Object.assign(r,{status:'Cancelled',cancelled:clock(),reason});
+    this.penalty(r.userId,'Late cancellation',fee,{resId:id});this.offerWaitlist(lotOf(r.slotId).id);return fee},
+  extend(id,minutes){const r=get('reservations',id);need(active(r),'This booking is no longer active.');
+    need(r.extensions<RULES.maxExtensions,`A booking can be extended only ${RULES.maxExtensions} times.`);
+    const end=r.end+minutes*MIN,lot=lotOf(r.slotId);
+    need(!db.reservations.some(x=>x.id!==id&&x.slotId===r.slotId&&active(x)&&Rules.overlaps(r.end,end,x.start,x.end)),'Another driver has booked the next period. Your end time is unchanged.');
+    need(lot.close===24||new Date(end).getHours()+new Date(end).getMinutes()/60<=lot.close,'The lot closes before that time.');
+    r.end=end;r.extensions++;r.reminded=false;notify(r.userId,'Booking',`${id} now ends ${fmt(end)}.`)},
+  checkIn(resId,mode){const r=get('reservations',String(resId).toUpperCase().trim());need(r,'No booking found with that code.');
+    need(r.status!=='Cancelled','That booking was cancelled. Keep the gate closed.');need(r.status==='Booked','That booking is '+r.status.toLowerCase()+'.');
+    need(clock()>=r.start-15*MIN,'Too early: entry opens 15 minutes before '+fmt(r.start)+'.');need(clock()<r.end,'The booked time is over.');
+    need(!openSession(s=>s.slotId===r.slotId),'The previous vehicle has not left this bay yet.');
+    r.status='Checked in';const s={id:uid('PS'),vehicleId:r.vehicleId,slotId:r.slotId,resId:r.id,entry:clock(),exit:0,mode,amount:0};db.sessions.push(s);notify(r.userId,'Gate',`Checked in by ${mode}. Bay ${get('slots',r.slotId).no}.`);return s},
+  walkIn(reg,slotId,mode='Manual entry'){reg=(reg||'').toUpperCase().replace(/[^A-Z0-9]/g,'');need(/^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{4}$/.test(reg),'Enter the number like TN09AB1234.');
+    let v=db.vehicles.find(x=>x.reg===reg&&!x.removed);if(!v){v={id:uid('V'),userId:'',reg,model:'Guest vehicle',type:get('slots',slotId).type==='Two-wheeler'?'Two-wheeler':'Car',ev:false,connector:'',battery:0};db.vehicles.push(v)}
+    need(!openSession(s=>s.vehicleId===v.id),'That vehicle is already inside.');
+    const why=this.clash(slotId,clock(),clock()+HOUR,v);need(!why,why);
+    const s={id:uid('PS'),vehicleId:v.id,slotId,resId:'',entry:clock(),exit:0,mode,amount:0};db.sessions.push(s);return s},
+  /* gate readers: match a vehicle number or tag to a booking or an open session */
+  findByVehicle(code){code=String(code).toUpperCase().replace(/\s/g,'');const tag=db.tags.find(t=>t.code===code);const v=tag?get('vehicles',tag.vehicleId):db.vehicles.find(x=>x.reg===code&&!x.removed);need(v,'Vehicle or tag not recognised. Use manual entry.');return v},
+  delivered(c){const hours=(Math.min(clock(),c.stop||Infinity)-c.start)/HOUR;return Math.round(Math.min(c.target,c.kw*hours)*100)/100},
+  doneAt:c=>c.start+c.target/c.kw*HOUR,
+  startCharge(sessionId,{soc,targetPct}){const s=get('sessions',sessionId),ch=chargerAt(s.slotId),v=get('vehicles',s.vehicleId);
+    need(s&&!s.exit,'Check in first.');need(ch,'This bay has no charger.');need(v.ev,'Only electric vehicles can charge.');need(ch.connector===v.connector,'Connector does not match.');
+    need(ch.status==='Available','The charger is '+ch.status.toLowerCase()+'.');
+    need(!db.chargingSessions.some(c=>c.sessionId===sessionId),'This visit already has a charging session.');
+    soc=+soc;targetPct=+targetPct;need(soc>=0&&soc<100&&targetPct>soc&&targetPct<=100,'Target must be above the current battery level.');
+    const c={id:uid('CS'),sessionId,chargerId:ch.id,start:clock(),stop:0,kw:ch.kw,soc,targetPct,target:Math.round((targetPct-soc)/100*v.battery*100)/100,rate:ch.kind==='DC'?plan().dc:plan().ac,unplugged:0,alerted:false};
+    db.chargingSessions.push(c);ch.status='Charging';ch.updated=clock();return c},
+  stopCharge(id){const c=get('chargingSessions',id);need(!c.unplugged,'Already unplugged.');
+    const doneAt=Math.min(clock(),this.doneAt(c),c.stop||Infinity);c.stop=c.stop||doneAt;c.unplugged=clock();
+    const ch=get('chargers',c.chargerId);if(ch.status==='Charging')ch.status='Available';
+    c.energy=this.delivered(c);c.amount=Rules.energyCharge(c.energy,c.rate);c.idle=db.release>1?Rules.idleFee(doneAt,clock()):0},
+  quote(sessionId){const s=get('sessions',sessionId),r=s.resId&&get('reservations',s.resId),lot=lotOf(s.slotId),v=get('vehicles',s.vehicleId),out=s.exit||clock();
+    const lines=[];let parking=r?Rules.startedHours(r.end-r.start)*plan().parking:Rules.walkInCharge(out-s.entry,plan().parking);
+    if(v.userId&&hasPass(v.userId,lot.id,s.entry))parking=0;lines.push(['Parking',parking]);
+    const c=db.chargingSessions.find(x=>x.sessionId===s.id);let kwh=0;
+    if(c){kwh=c.unplugged?c.energy:this.delivered(c);lines.push([`Charging ${kwh} kWh at ${money(c.rate)}`,Rules.energyCharge(kwh,c.rate)])}
+    const extra=[];if(r&&db.release>1)extra.push(['Overstay',Rules.overstayFee(r.end,out)]);if(c&&c.idle)extra.push(['Idle charger',c.idle]);
+    extra.filter(x=>x[1]>0).forEach(x=>lines.push(x));
+    return {lines,extra:extra.filter(x=>x[1]>0),kwh,lot,total:lines.reduce((a,b)=>a+b[1],0)}},
+  checkOut(sessionId,coupon){const s=get('sessions',sessionId);need(s&&!s.exit,'That vehicle has already left.');
+    const c=db.chargingSessions.find(x=>x.sessionId===s.id);if(c&&!c.unplugged)this.stopCharge(c.id);
+    const v=get('vehicles',s.vehicleId),q=this.quote(s.id);let total=q.total;
+    if(coupon){const k=db.coupons.find(x=>x.code===coupon.trim().toUpperCase());need(k&&k.from<=clock()&&clock()<=k.to,'That coupon is not valid.');const base=q.total-q.extra.reduce((a,b)=>a+b[1],0),off=Math.round(base*k.percent)/100;q.lines.push([`Coupon ${k.code}`,-off]);total-=off}
+    s.exit=clock();s.amount=q.lines[0][1];if(s.resId)get('reservations',s.resId).status='Completed';
+    /* overstay and idle amounts are part of this bill; recorded here for penalty reports */
+    q.extra.forEach(([type,amount])=>db.penalties.push({id:uid('PN'),userId:v.userId,type,amount,date:clock(),status:'Billed',sessionId:s.id,resId:s.resId}));
+    const p={id:uid('PY'),userId:v.userId,sessionId:s.id,purpose:'Parking and charging',billed:clock(),date:0,total:Math.round(total*100)/100,method:'',status:total>0?'Unpaid':'Paid',lines:q.lines,kwh:q.kwh,lotId:q.lot.id};
+    db.payments.push(p);if(v.userId)notify(v.userId,'Payment',`Bill of ${money(p.total)} raised for ${q.lot.name}.`);this.offerWaitlist(q.lot.id);return p},
+  pay(kind,id,method){const item=get(kind,id);need(item.status==='Unpaid','Nothing to pay.');
+    const late=Rules.lateFee(item.billed||item.date,clock()),amount=(kind==='payments'?item.total:item.amount)+late;
+    if(method==='Wallet'){const u=get('users',item.userId);need(u&&u.wallet>=amount,`Wallet balance is too low. Add ${money(amount-(u?u.wallet:0))} or choose another method.`);u.wallet=Math.round((u.wallet-amount)*100)/100;db.walletTxns.unshift({id:uid('WT'),userId:u.id,type:'Debit',amount,date:clock()})}
+    if(kind==='payments'){if(late){item.lines.push(['Late fee',late]);item.total=amount}Object.assign(item,{status:'Paid',method,date:clock()})}
+    else{item.status='Paid';item.amount=amount;db.payments.push({id:uid('PY'),userId:item.userId,sessionId:item.sessionId||'',purpose:item.type,billed:clock(),date:clock(),total:amount,method,status:'Paid',lines:[[item.type,amount]],kwh:0,lotId:''})}
+    const u=get('users',item.userId);if(u)u.points+=Math.floor(amount/50);return amount},
+  topUp(userId,amount){amount=+amount;need(amount>=50&&amount<=5000,'Add between ₹50 and ₹5,000.');get('users',userId).wallet+=amount;db.walletTxns.unshift({id:uid('WT'),userId,type:'Credit',amount,date:clock()})},
+  redeem(userId){const u=get('users',userId);need(u.points>=20,'You need 20 points to redeem.');u.points-=20;u.wallet+=20;db.walletTxns.unshift({id:uid('WT'),userId,type:'Credit',amount:20,date:clock()})},
+  buyPass(userId,lotId){need(!hasPass(userId,lotId,clock()),'You already hold a pass for this lot.');const u=get('users',userId),price=plan().pass;need(u.wallet>=price,`A pass costs ${money(price)}. Top up your wallet first.`);u.wallet-=price;
+    const p={id:uid('PY'),userId,sessionId:'',purpose:'Monthly pass',billed:clock(),date:clock(),total:price,method:'Wallet',status:'Paid',lines:[['Monthly pass',price]],kwh:0,lotId};db.payments.push(p);db.walletTxns.unshift({id:uid('WT'),userId,type:'Debit',amount:price,date:clock()});db.passes.push({id:uid('PS-M'),userId,lotId,paymentId:p.id,start:clock(),end:clock()+30*DAY})},
+  joinWaitlist(userId,lotId,slotType){need(!db.waitlist.some(w=>w.userId===userId&&w.lotId===lotId&&w.status==='Waiting'),'You are already in this queue.');db.waitlist.push({id:uid('W'),userId,lotId,slotType,date:clock(),status:'Waiting'})},
+  offerWaitlist(lotId){if(db.release<3)return;const w=db.waitlist.find(x=>x.lotId===lotId&&x.status==='Waiting'&&db.slots.some(s=>s.lotId===lotId&&s.type===x.slotType&&!this.clash(s.id,clock(),clock()+HOUR)));if(w){w.status='Offered';notify(w.userId,'Waitlist',`A ${w.slotType} bay is free at ${get('lots',lotId).name}. Book it now.`)}},
+  report(chargerId,issue,by){need(issue&&issue.trim().length>3,'Describe the problem in a few words.');const ch=get('chargers',chargerId);ch.status='Faulty';ch.updated=clock();db.tickets.unshift({id:uid('TK'),chargerId,empId:'EMP3',issue:issue.trim(),reported:clock(),resolved:0,status:'Open'});audit(by,'Charger fault reported: '+ch.id)},
+  resolve(ticketId,by){const t=get('tickets',ticketId);t.status='Resolved';t.resolved=clock();const ch=get('chargers',t.chargerId);ch.status='Available';ch.updated=clock();audit(by,'Resolved '+t.id)},
+  /* time-based events: no-show release, reminders, charge complete */
+  tick(){let changed=false;const now=clock();
+    db.reservations.forEach(r=>{
+      if(db.release>1&&r.status==='Booked'&&now>r.start+RULES.noShowAfter*MIN){r.status='No-show';r.released=now;this.penalty(r.userId,'No-show',RULES.noShowFee,{resId:r.id});this.offerWaitlist(lotOf(r.slotId).id);changed=true}
+      else if(db.release===1&&r.status==='Booked'&&now>r.end){r.status='Expired';changed=true}
+      if(active(r)&&!r.reminded&&r.end-now<=15*MIN&&r.end>now){r.reminded=true;notify(r.userId,'Reminder',`${r.id} ends at ${fmt(r.end)}.`);changed=true}});
+    db.chargingSessions.forEach(c=>{if(!c.unplugged&&!c.alerted&&now>=this.doneAt(c)){c.alerted=true;const v=get('vehicles',get('sessions',c.sessionId).vehicleId);notify(v.userId,'Charging','Charging complete. Unplug within 10 minutes to avoid the idle fee.');changed=true}});
+    return changed}
+};
+
+/* Shared interface helpers */
+const $=(s,el=document)=>el.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICONS={p:'M7 21V3h6a5.5 5.5 0 010 11H7',bolt:'M13 2L4 14h7l-1 8 9-12h-7z',map:'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',ticket:'M3 8V5h18v3a3 3 0 000 6v5H3v-5a3 3 0 000-6zM14 5v14',card:'M3 6h18v12H3zM3 10h18M7 15h4',car:'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3',bell:'M6 17V10a6 6 0 0112 0v7l2 1H4zM10 21h4',help:'M12 3a9 9 0 100 18 9 9 0 000-18zM9.5 9a2.5 2.5 0 114 2c-1 .7-1.5 1-1.5 2.5M12 17v.5',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',gate:'M4 21V6h4v15M8 8l13 2-1 3-12-2M3 21h7',chart:'M4 20V4M4 20h17M8 16v-5M13 16V7M18 16v-3',tool:'M14 6a4 4 0 005 5l-9 9-4-4 9-9zM14 6l3-3',list:'M9 6h12M9 12h12M9 18h12M4 6h.5M4 12h.5M4 18h.5',check:'M4 12l5 5L20 6',route:'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',out:'M10 4H4v16h6M15 8l4 4-4 4M9 12h10'};
+const icon=n=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const plate=v=>`<span class="plate ${v.ev?'ev':''}">${esc(v.reg.replace(/^(..)(\d+)([A-Z]+)(\d{4})$/,'$1 $2 $3 $4'))}</span>`;
+const carSvg=(color,ghost)=>`<svg class="car" viewBox="0 0 40 68" aria-hidden="true"><rect x="5" y="2" width="30" height="64" rx="12" fill="${ghost?'none':color}" stroke="${color}" stroke-width="2" ${ghost?'stroke-dasharray="4 3"':''}/><path d="M10 20q10-6 20 0l-2 9H12zM12 47h16l1 7q-9 4-18 0z" fill="${ghost?color:'#22343e'}" opacity="${ghost?.5:1}"/></svg>`;
+const tagFor=s=>`<span class="tag ${({Paid:'g',Completed:'g',Available:'g',Resolved:'g','Checked in':'g',Booked:'y',Unpaid:'r',Faulty:'r','No-show':'r',Open:'r',Charging:'y',Waiting:'y',Offered:'g'})[s]||''}">${esc(s)}</span>`;
+const empty=t=>`<div class="empty">${t}</div>`;
+const list=(items,none)=>items.length?`<ul class="list">${items.join('')}</ul>`:empty(none);
+const table=(head,rows,none='Nothing to show yet.')=>rows.length?`<div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:empty(none);
+const field=(label,name,type='text',extra='',wide)=>`<label class="field ${wide?'wide':''}">${label}<input name="${name}" type="${type}" ${extra}></label>`;
+const select=(label,name,opts,val,extra='',wide)=>`<label class="field ${wide?'wide':''}">${label}<select name="${name}" ${extra}>${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
+const localInput=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
+function toast(msg,bad){const d=document.createElement('div');d.className='toast'+(bad?' bad':'');d.setAttribute('role',bad?'alert':'status');d.textContent=msg;const box=$('#toasts');while(box.children.length>2)box.firstChild.remove();box.append(d);setTimeout(()=>d.remove(),bad?6000:4000)}
+function modal(title,body){const d=$('#modal');d.innerHTML=`<div class="row between"><h2>${title}</h2><button class="btn ghost sm" data-a="close">Close</button></div>${body}`;if(!d.open)d.showModal();if(typeof drawCaptcha==='function')drawCaptcha()}
+const closeModal=()=>{const d=$('#modal');if(d.open)d.close()};
+function qr(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createImgTag(4,4,'Gate code '+text)}catch(e){return `<div class="big">${esc(text)}</div><small>Show this code at the gate</small>`}}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+
+/* Sign in, registration, OTP reset and CAPTCHA */
+let me=null, authTab='login', captchaCode='', otp=null;
+const DEMO=[['driver','driver@demo.in','Driver'],['attendant','attendant@demo.in','Attendant'],['admin','admin@demo.in','Admin'],['technician','tech@demo.in','Technician']];
+const checkCaptcha=(input,code)=>String(input).trim().toUpperCase()===code;
+function drawCaptcha(){const c=$('#captcha');if(!c)return;const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';captchaCode=Array.from({length:5},()=>chars[Math.random()*chars.length|0]).join('');
+  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  for(let i=0;i<7;i++){x.strokeStyle=['#f4c01e','#0b7d55','#8a999f'][i%3];x.beginPath();x.moveTo(Math.random()*160,Math.random()*46);x.lineTo(Math.random()*160,Math.random()*46);x.stroke()}
+  [...captchaCode].forEach((ch,i)=>{x.save();x.translate(20+i*29,31);x.rotate((Math.random()-.5)*.6);x.fillStyle='#172730';x.font='bold 28px "Barlow Condensed",sans-serif';x.fillText(ch,-7,0);x.restore()})}
+const captchaField=()=>`<div class="wide"><div class="captcha"><canvas id="captcha" width="160" height="46" aria-label="CAPTCHA image"></canvas><button type="button" class="link" data-a="newCaptcha">New code</button></div>${field('Type the characters shown','captcha','text','required autocomplete="off"')}</div>`;
+function authView(){
+  const forms={login:`<form class="form" data-f="login">${field('Email or mobile number','id','text','required',true)}${field('Password','password','password','required',true)}${captchaField()}<div class="wide row between"><button class="btn go">Sign in</button><button type="button" class="link" data-a="forgot">Forgot password?</button></div></form>`,
+  register:`<form class="form" data-f="register">${field('Full name','name','text','required',true)}${field('Email','email','email','required')}${field('Mobile number','phone','tel','required maxlength="10"')}${field('Password (8+, letter and number)','password','password','required',true)}${captchaField()}<div class="wide"><button class="btn go">Create account</button></div></form>`};
+  return `<div class="gate"><div class="art"><div class="brand"><span class="sign">${icon('p')}</span>EV Charging &amp; Smart Parking Management System</div>
+  <div><h1>Know your bay before you arrive.</h1><p style="margin-top:18px">Book a parking space, charge your electric vehicle in it, and leave with one clear bill.</p></div>
+  <div class="deck"><div class="bays lower">${['#e8ebe9','','#f4c01e','','#0b9a69','#e8ebe9'].map((c,i)=>`<div class="bay"><b>A${i+1}</b>${c?carSvg(c):'<span class="st" style="color:#8ee0bd">Free</span>'}<span></span></div>`).join('')}</div></div><div class="barrier"></div></div>
+  <div class="form-side"><div class="tabs" role="tablist"><button role="tab" aria-selected="${authTab==='login'}" data-a="authTab" data-id="login">Sign in</button><button role="tab" aria-selected="${authTab==='register'}" data-a="authTab" data-id="register">Create account</button></div>${forms[authTab]}
+  <div class="demo" style="margin-top:28px"><h3>Demonstration accounts</h3><p class="muted">Fills the form for you. Password for all: Demo@123</p>${DEMO.map(d=>`<button class="btn ghost sm" data-a="fill" data-id="${d[1]}">${d[2]}</button>`).join('')}</div></div></div>`}
+function setUser(u){me=u?u.id:null;try{u?sessionStorage.setItem('evcsp-user',u.id):sessionStorage.removeItem('evcsp-user')}catch(e){}}
+const currentUser=()=>me&&get('users',me);
+
+/* Driver application */
+const ui={lot:'L2',type:'',conn:'',q:'',free:false,sel:'',vehicle:'',start:0,end:0,from:'VIT Chennai',trip:null,mode:'Manual entry',plate:'',days:7};
+const myVehicles=()=>db.vehicles.filter(v=>v.userId===me&&!v.removed);
+function ensureWindow(){if(!ui.start||ui.start<clock()-MIN*5){const q=15*MIN;ui.start=Math.ceil(clock()/q)*q;ui.end=ui.start+2*HOUR}if(!myVehicles().some(v=>v.id===ui.vehicle))ui.vehicle=(myVehicles()[0]||{}).id||''}
+function bayState(s,start,end){const ch=chargerAt(s.id),occ=openSession(x=>x.slotId===s.id);
+  if(s.blocked)return ['fault','Blocked'];if(ch&&(ch.status==='Faulty'||ch.status==='Offline'))return ['fault',ch.status];
+  if(occ&&start<=clock()+15*MIN)return ['busy','Occupied',get('vehicles',occ.vehicleId)];
+  const r=db.reservations.find(r=>r.slotId===s.id&&active(r)&&Rules.overlaps(start,end,r.start,r.end));if(r)return ['booked','Booked',get('vehicles',r.vehicleId)];return ['free','Free']}
+function deck(lotId,{start=clock(),end=clock()+HOUR,action='pick',mark='',filter}={}){
+  const slots=db.slots.filter(s=>s.lotId===lotId&&!s.removed),rows={};slots.forEach(s=>(rows[s.no[0]]=rows[s.no[0]]||[]).push(s));
+  const bay=s=>{const [st,label,v]=bayState(s,start,end),ch=chargerAt(s.id),dim=filter&&!filter(s,st);
+    const art=st==='busy'?carSvg(v.ev?'#27b585':'#dfe5e7'):st==='booked'?carSvg('#f4c01e',true):`<span style="height:64px;display:grid;place-items:center;font:700 .85rem var(--display);color:#ffffff80">${s.type==='Normal'?'':s.type}</span>`;
+    return `<button class="bay ${st} ${dim?'dim':''} ${ui.sel===s.id||mark===s.id?'sel':''}" data-a="${action}" data-id="${s.id}" aria-label="Bay ${s.no}, ${s.type}, ${label}${ch?', '+ch.connector+' '+ch.kw+' kW':''}" title="${ch?ch.name+', '+ch.connector+', '+ch.kw+' kW':s.type}"><b>${s.no}</b>${ch?`<span class="bolt">${icon('bolt')}</span>`:''}${art}<span class="st">${label}${ch?' '+ch.kw+' kW':''}</span></button>`};
+  const keys=Object.keys(rows).sort();
+  return `<div class="deck">${keys.map((k,i)=>`<div class="bays ${i%2?'upper':'lower'}">${rows[k].map(bay).join('')}</div>${i<keys.length-1?`<div class="lane"><span>${i?'Exit this way':'Entry this way'}</span></div>`:''}`).join('')}<div class="key"><span><i style="--c:#8ee0bd"></i>Free</span><span><i style="--c:#f4c01e"></i>Booked</span><span><i style="--c:#dfe5e7"></i>Petrol or diesel car</span><span><i style="--c:#27b585"></i>Electric car</span><span><i style="--c:#c63d22"></i>Out of service</span></div></div>`}
+const freeCount=(lotId,type)=>db.slots.filter(s=>s.lotId===lotId&&!s.removed&&(!type||s.type===type)&&bayState(s,clock(),clock()+HOUR)[0]==='free').length;
+function findView(){ensureWindow();const u=currentUser(),q=ui.q.toLowerCase();
+  const lots=db.lots.filter(l=>!q||(l.name+' '+l.area).toLowerCase().includes(q)||db.slots.some(s=>s.lotId===l.id&&(s.no.toLowerCase()===q||s.id.toLowerCase()===q))||db.reservations.some(r=>r.id.toLowerCase()===q&&r.userId===me&&lotOf(r.slotId).id===l.id));
+  if(lots.length&&!lots.some(l=>l.id===ui.lot))ui.lot=lots[0].id;const lot=get('lots',ui.lot),v=get('vehicles',ui.vehicle);
+  const fits=(s,st)=>(!ui.type||s.type===ui.type)&&(!ui.conn||(chargerAt(s.id)||{}).connector===ui.conn)&&(!ui.free||st==='free');
+  const none=!db.slots.some(s=>s.lotId===lot.id&&!s.removed&&fits(s,'free')&&v&&!Svc.clash(s.id,ui.start,ui.end,v));
+  const sel=ui.sel&&get('slots',ui.sel);
+  return `<div class="head"><h1>Find a bay</h1><div class="row">${u.favs.map(f=>`<button class="btn ghost sm" data-a="lot" data-id="${f}">${esc(get('lots',f).name)}</button>`).join('')}</div></div>
+  <form class="form" data-f="search" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:18px">${field('Search','q','search',`value="${esc(ui.q)}" placeholder="Area, lot, bay or booking ID"`)}${select('Parking lot','lot',(lots.length?lots:db.lots).map(l=>[l.id,l.name]),ui.lot,'data-change="search"')}${select('Bay type','type',[['','Any type'],'Normal','EV','Accessible','Two-wheeler'],ui.type,'data-change="search"')}${db.release>1?select('Connector','conn',[['','Any connector'],'CCS2','Type 2','Bharat AC-001'],ui.conn,'data-change="search"'):''}<div class="row" style="align-self:end"><button class="btn">Search</button><label class="row"><input type="checkbox" name="free" data-change="search" ${ui.free?'checked':''}> Free only</label></div></form>
+  ${lots.length?'':`<p class="err">No lot matches “${esc(ui.q)}”. Try an area such as Velachery.</p>`}
+  <div class="split"><section><div class="row between" style="margin-bottom:8px"><h2 style="margin:0">${esc(lot.name)}</h2><div class="row"><span class="muted">${freeCount(lot.id)} free now, open ${lot.open===0&&lot.close===24?'all day':lot.open+':00 to '+lot.close+':00'}</span>${db.release>1?`<button class="btn ghost sm" data-a="fav" data-id="${lot.id}">${u.favs.includes(lot.id)?'Remove favourite':'Save as favourite'}</button>`:''}</div></div>
+  ${deck(lot.id,{start:ui.start,end:ui.end,filter:fits})}
+  ${none&&db.release>2?`<p style="margin-top:10px">No bay fits your vehicle and filters. <button class="btn sm" data-a="queue">Join the waiting queue</button></p>`:''}</section>
+  <section class="panel"><h2>${sel?'Bay '+sel.no:'Plan your visit'}</h2>${!v?empty('Add a vehicle in <a href="#garage">My vehicles</a> to book.'):`
+  <form class="form" data-f="book">${select('Vehicle','vehicle',myVehicles().map(x=>[x.id,x.reg+', '+x.model]),ui.vehicle,'data-change="window"',true)}${field('From','start','datetime-local',`value="${localInput(ui.start)}" data-change="window"`,true)}${field('To','end','datetime-local',`value="${localInput(ui.end)}" data-change="window"`,true)}
+  ${db.release>2?`<fieldset class="wide" style="border:0"><legend class="muted">Repeat on (next 7 days, optional)</legend><div class="row">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d,i)=>`<label class="row" style="gap:3px"><input type="checkbox" name="day" value="${i}">${d}</label>`).join('')}</div></fieldset>`:''}
+  <div class="wide receipt" style="padding:12px 0"><div><span>Parking estimate (${Rules.startedHours(ui.end-ui.start)} h)</span><b>${money(hasPass(me,lot.id,ui.start)?0:Rules.startedHours(ui.end-ui.start)*plan().parking)}</b></div>${sel&&chargerAt(sel.id)&&v.ev&&db.release>1?(()=>{const c=chargerAt(sel.id),k=Math.min(v.battery*.6,c.kw*(ui.end-ui.start)/HOUR),r=c.kind==='DC'?plan().dc:plan().ac;return `<div><span>Charging, about ${k.toFixed(1)} kWh</span><b>${money(Rules.energyCharge(+k.toFixed(1),r))}</b></div>`})():''}</div>
+  <div class="wide row"><button class="btn go" ${sel?'':'disabled'}>Reserve this bay</button>${sel?'':'<span class="muted">Select a free bay on the floor plan.</span>'}</div></form>`}</section></div>`}
+function ticket(r){const s=get('slots',r.slotId),lot=lotOf(r.slotId),v=get('vehicles',r.vehicleId),ses=openSession(x=>x.resId===r.id),r2=db.release>1;
+  return `<article class="ticket"><div><div class="row between"><span class="big">Bay ${s.no}</span>${tagFor(r.status)}</div><p><b>${esc(lot.name)}</b></p><p>${fmt(r.start)} to ${fmt(r.end)}</p><p class="row" style="margin:8px 0">${plate(v)}<span class="muted">${r.id}${r.extensions?`, extended ${r.extensions} of 2 times`:''}</span></p>
+  <div class="row">${r.status==='Booked'&&r2?`<button class="btn ghost sm" data-a="modify" data-id="${r.id}">Change time</button>`:''}${r.status==='Booked'?`<button class="btn red sm" data-a="cancel" data-id="${r.id}">Cancel booking</button>`:''}${r2?`<button class="btn ghost sm" data-a="extend" data-id="${r.id}">Extend</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${lot.lat},${lot.lng}">Directions</a>`:''}${ses?`<button class="btn ghost sm" data-a="where" data-id="${ses.id}">Find my vehicle</button><button class="btn sm" data-a="leave" data-id="${ses.id}">Check out</button>`:''}${ses&&chargerAt(s.id)&&v.ev&&r2?'<a class="btn go sm" href="#charge">Charging</a>':''}</div></div>
+  <div class="stub">${r2?qr(r.id):`<span class="big">${r.id}</span>`}${r.status==='Booked'?`<button class="btn sm" data-a="selfScan" data-id="${r.id}">${r2?'Scan at gate':'Ask attendant to check in'}</button>`:'<small>Vehicle is inside</small>'}</div></article>`}
+function bookingsView(){const mine=db.reservations.filter(r=>r.userId===me),live=mine.filter(active).sort((a,b)=>a.start-b.start),past=mine.filter(r=>!active(r)).reverse(),waits=db.waitlist.filter(w=>w.userId===me);
+  return `<div class="head"><h1>My bookings</h1><a class="btn go" href="#find">New booking</a></div>${live.length?live.map(ticket).join(''):empty('No upcoming bookings. <a href="#find">Find a bay</a> to make one.')}
+  ${waits.length?`<section><h2>Waiting queue</h2>${list(waits.map(w=>`<li><span>${esc(get('lots',w.lotId).name)}, ${w.slotType} bay, joined ${fmt(w.date)}</span>${tagFor(w.status)}</li>`),'')}</section>`:''}
+  <section style="margin-top:30px"><h2>History</h2>${table(['Booking','Lot and bay','Time','Status'],past.map(r=>[r.id,esc(lotOf(r.slotId).name)+', '+get('slots',r.slotId).no,fmt(r.start),tagFor(r.status)]),'Finished and cancelled bookings appear here.')}</section>`}
+function gauge(pct,label,sub){const r=80,len=Math.PI*r*1.5,arc=`M ${100-r*.707} ${100+r*.707} A ${r} ${r} 0 1 1 ${100+r*.707} ${100+r*.707}`;
+  return `<svg class="gauge" viewBox="0 0 200 180" role="img" aria-label="Battery ${label}"><path d="${arc}" fill="none" stroke="#c6cdca" stroke-width="14"/><path d="${arc}" fill="none" stroke="#0b7d55" stroke-width="14" stroke-dasharray="${len*pct/100} ${len}"/><text x="100" y="105" text-anchor="middle" style="font:700 44px var(--display)">${label}</text><text x="100" y="130" text-anchor="middle" style="font-size:12px" fill="#54656d">${sub}</text></svg>`}
+function chargeView(){const sessions=db.sessions.filter(s=>!s.exit&&get('vehicles',s.vehicleId).userId===me&&chargerAt(s.slotId)&&get('vehicles',s.vehicleId).ev);
+  const block=s=>{const v=get('vehicles',s.vehicleId),ch=chargerAt(s.slotId),c=db.chargingSessions.find(x=>x.sessionId===s.id);
+    const head=`<div class="row between"><h2>Bay ${get('slots',s.slotId).no}, ${ch.name}</h2>${plate(v)}</div><p class="muted">${ch.connector}, ${ch.kw} kW, ${money(ch.kind==='DC'?plan().dc:plan().ac)} per kWh</p>`;
+    if(!c)return `<section class="panel">${head}<form class="form" data-f="charge"><input type="hidden" name="session" value="${s.id}">${field('Battery now (%)','soc','number','value="30" min="0" max="99" required')}${field('Stop at (%)','target','number','value="80" min="1" max="100" required')}<div class="wide"><button class="btn go">Start charging</button></div></form></section>`;
+    const got=c.unplugged?c.energy:Svc.delivered(c),pct=Math.min(c.targetPct,c.soc+got/v.battery*100),done=c.unplugged||clock()>=Svc.doneAt(c),mins=Math.round(((c.unplugged||clock())-c.start)/MIN),idle=!c.unplugged&&done?Rules.idleFee(Svc.doneAt(c),clock()):c.idle||0;
+    return `<section class="panel">${head}<div class="halves">${gauge(pct,Math.round(pct)+'%',c.unplugged?'Unplugged':done?'Target reached':'Charging, target '+c.targetPct+'%')}<div class="receipt"><div><span>Energy delivered</span><b>${got} kWh</b></div><div><span>Time</span><b>${mins} min</b></div><div><span>Cost so far</span><b>${money(Rules.energyCharge(got,c.rate))}</b></div><div><span>Full at</span><b>${fmt(Svc.doneAt(c))}</b></div>${idle?`<div style="color:var(--red)"><span>Idle fee</span><b>${money(idle)}</b></div>`:''}${c.unplugged?'<p class="muted">Check out to receive your bill.</p>':`<button class="btn" data-a="stop" data-id="${c.id}">${done?'Unplug':'Stop and unplug'}</button>`}</div></div></section>`};
+  return `<div class="head"><h1>Charging</h1><p class="muted">Use the demo clock to move time forward and watch the battery fill.</p></div><div class="stack">${sessions.length?sessions.map(block).join(''):empty('You are not checked in at a charging bay. Reserve an EV bay on <a href="#find">Find a bay</a>, then check in.')}</div>`}
+function payView(){const u=currentUser(),bills=db.payments.filter(p=>p.userId===me).slice().reverse(),pens=openPenalties(me),unpaid=unpaidBills(me),r2=db.release>1,r3=db.release>2;
+  const due=(kind,x,title,amount,date)=>{const late=r2?Rules.lateFee(date,clock()):0;return `<li><span><b>${esc(title)}</b><br><small>${fmt(date)}${late?`, includes ${money(late)} late fee`:''}</small></span><button class="btn go sm" data-a="payNow" data-id="${x.id}" data-kind="${kind}">Pay ${money(amount+late)}</button></li>`};
+  return `<div class="head"><h1>Payments</h1><span class="big">${money(dues(me))} due</span></div><div class="split"><section><h2>To pay</h2>${list([...unpaid.map(b=>due('payments',b,b.purpose,b.total,b.billed)),...pens.map(p=>due('penalties',p,p.type+' fee',p.amount,p.date))],'Nothing is due.')}
+  <h2 style="margin-top:30px">Bills and receipts</h2>${table(['Date','For','Amount','Status',''],bills.map(b=>[fmt(b.billed),esc(b.purpose),money(b.total),tagFor(b.status),`<button class="link" data-a="invoice" data-id="${b.id}">View</button>`]),'Your bills appear here after check-out.')}</section>
+  <section>${r2?`<div class="panel"><h2>Wallet</h2><div class="big">${money(u.wallet)}</div><form class="row" data-f="topup" style="margin:12px 0"><input name="amount" type="number" min="50" max="5000" value="200" aria-label="Amount to add" style="width:120px"><button class="btn">Add money</button></form><small>Test mode. No real money or card details.</small>${list(db.walletTxns.filter(t=>t.userId===me).slice(0,5).map(t=>`<li><span>${t.type}<br><small>${fmt(t.date)}</small></span><b>${t.type==='Debit'?'−':'+'}${money(t.amount)}</b></li>`),'No wallet activity yet.')}</div>`:''}
+  ${r3?`<div style="margin-top:30px"><h2>Monthly pass</h2><p>Free parking at one lot for 30 days. Charging is billed separately.</p><form class="row" data-f="pass" style="margin:8px 0"><select name="lot" aria-label="Lot for pass" style="width:auto">${db.lots.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select><button class="btn">Buy for ${money(plan().pass)}</button></form>${list(db.passes.filter(p=>p.userId===me).map(p=>`<li><span>${esc(get('lots',p.lotId).name)}</span><small>until ${fmt(p.end)}</small></li>`),'No pass yet.')}
+  <h2 style="margin-top:30px">Rewards</h2><p>${u.points} points. 20 points make ₹20 in your wallet.</p><button class="btn ghost sm" data-a="redeem">Redeem 20 points</button><p style="margin-top:8px">Coupons: ${db.coupons.filter(c=>c.to>clock()).map(c=>`<span class="tag y">${c.code} ${c.percent}% off</span>`).join(' ')}</p></div>`:''}</section></div>`}
+function garageView(){const r3=db.release>2;return `<div class="head"><h1>My vehicles</h1></div><div class="split"><section>${list(myVehicles().map(v=>`<li><span>${plate(v)} <b style="margin-left:8px">${esc(v.model)}</b><br><small>${v.type}${v.ev?`, ${v.connector}, ${v.battery} kWh`:', petrol or diesel'}${db.tags.filter(t=>t.vehicleId===v.id).map(t=>`, ${t.type} ${t.code}`).join('')}</small></span><span class="row">${r3&&!db.tags.some(t=>t.vehicleId===v.id)?`<button class="btn ghost sm" data-a="addTag" data-id="${v.id}">Link FASTag</button>`:''}<button class="btn red sm" data-a="removeVehicle" data-id="${v.id}">Remove</button></span></li>`),'Add your first vehicle using the form.')}</section>
+  <section class="panel"><h2>Add a vehicle</h2><form class="form" data-f="vehicle">${field('Registration number','reg','text','placeholder="TN09AB1234" required',true)}${field('Model','model','text','required',true)}${select('Vehicle type','type',['Car','Two-wheeler'],'Car')}${select('Charging connector','connector',[['','Not electric'],'CCS2','Type 2','Bharat AC-001'],'')}${field('Battery size in kWh (electric only)','battery','number','min="1" max="200" step="0.1"',true)}<div class="wide"><button class="btn go">Add vehicle</button></div></form></section></div>`}
+function mapView(){const pts={'VIT Chennai':[12.836,80.156],Kelambakkam:[12.787,80.22],Velachery:[12.975,80.22],Sholinganallur:[12.9,80.228],Tambaram:[12.925,80.127],'T. Nagar':[13.04,80.234]},a=pts[ui.from]||pts['VIT Chennai'];
+  const km=l=>Math.hypot((l.lat-a[0])*111,(l.lng-a[1])*108),xy=(la,ln)=>[(ln-80.08)/.2*560+20,(13.07-la)/.32*380+20],lots=db.lots.slice().sort((x,y)=>km(x)-km(y)),[mx,my]=xy(...a);
+  return `<div class="head"><h1>Nearby lots</h1><form data-f="from">${select('I am near','from',Object.keys(pts),ui.from,'data-change="from"')}</form></div><div class="split"><section class="deck"><svg class="chart" viewBox="0 0 600 420" role="img" aria-label="Map of lots"><path d="M520 0C480 130 500 260 450 420H600V0z" fill="#2f5566"/><path d="M40 0L250 180 330 420M0 250L250 180 500 120M250 180L400 420" stroke="#ffffff30" stroke-width="7" fill="none"/>
+  ${lots.map(l=>{const [x,y]=xy(l.lat,l.lng);return `<g data-a="openLot" data-id="${l.id}" style="cursor:pointer"><rect x="${x-17}" y="${y-17}" width="34" height="34" rx="4" fill="#f4c01e"/><text x="${x}" y="${y+8}" text-anchor="middle" style="font:700 24px var(--display)" fill="#172730">P</text><text x="${x-24}" y="${y+4}" text-anchor="end" fill="#fff" style="font-size:13px">${esc(l.area)}, ${freeCount(l.id)} free</text></g>`}).join('')}<circle cx="${mx}" cy="${my}" r="8" fill="#fff" stroke="#c63d22" stroke-width="4"/></svg><small style="color:#d3dde1">Schematic map. Distances are approximate straight lines.</small></section>
+  <section>${list(lots.map(l=>`<li><span><b>${esc(l.name)}</b><br><small>${km(l).toFixed(1)} km, ${freeCount(l.id)} free, ${freeCount(l.id,'EV')} charging bays free, ${money(plan().parking)} per hour</small></span><button class="btn sm" data-a="openLot" data-id="${l.id}">View bays</button></li>`),'')}</section></div>`}
+const ROUTE=[['Chennai',0],['Tambaram',30],['Chengalpattu',60],['Melmaruvathur',95],['Tindivanam',125],['Villupuram',165],['Ulundurpet',195],['Perambalur',265],['Tiruchirappalli',330]];
+function planTrip(vid,from,to,soc){const v=get('vehicles',vid);need(v&&v.ev,'Choose an electric car.');const a=ROUTE.findIndex(r=>r[0]===from),b=ROUTE.findIndex(r=>r[0]===to);need(a!==b,'Choose two different places.');
+  const path=a<b?ROUTE.slice(a,b+1):ROUTE.slice(b,a+1).reverse(),full=v.battery*6.5;let have=soc/100*full,stops=[],i=0;const dist=(x,y)=>Math.abs(path[y][1]-path[x][1]);
+  while(have-dist(i,path.length-1)<full*.15){let j=i;while(j+1<path.length&&dist(i,j+1)<=have-full*.1)j++;if(j===i){need(stops.length===0||stops[stops.length-1].at!==path[i][0],'This car cannot complete a leg of that route.');stops.push({at:path[i][0],arrive:Math.round(have/full*100)});have=full*.8;continue}have-=dist(i,j);stops.push({at:path[j][0],arrive:Math.round(have/full*100)});have=full*.8;i=j}
+  return {km:dist(0,path.length-1),range:Math.round(full),stops}}
+function tripView(){const evs=myVehicles().filter(v=>v.ev&&v.type==='Car'),t=ui.trip,names=ROUTE.map(r=>r[0]);return `<div class="head"><h1>Trip planner</h1><p class="muted">Sample route data for the Chennai to Tiruchirappalli highway.</p></div><div class="split"><section class="panel">${evs.length?`<form class="form" data-f="trip">${select('Vehicle','vehicle',evs.map(v=>[v.id,v.model]),evs[0].id,'',true)}${select('From','from',names,'Chennai')}${select('To','to',names,'Tiruchirappalli')}${field('Battery at start (%)','soc','number','value="70" min="10" max="100"',true)}<div class="wide"><button class="btn go">Plan charging stops</button></div></form>`:empty('Add an electric car in <a href="#garage">My vehicles</a>.')}</section>
+  <section>${t?`<h2>${t.km} km, ${t.stops.length} charging stop${t.stops.length===1?'':'s'}</h2><p>Estimated range on a full battery: ${t.range} km. Each stop charges to 80%.</p>${list(t.stops.map((s,i)=>`<li><span><b>Stop ${i+1}: ${s.at}</b><br><small>Arrive with about ${s.arrive}%</small></span></li>`),'You can drive this without stopping to charge.')}`:empty('Your route and stops appear here.')}</section></div>`}
+function alertsView(){const n=db.notifications.filter(x=>x.userId===me);return `<div class="head"><h1>Alerts</h1><button class="btn ghost" data-a="readAll">Mark all as read</button></div>${list(n.map(x=>`<li><span>${x.read?'':'<span class="tag y">New</span> '}<b>${x.type}</b><br>${esc(x.text)}</span><small>${fmt(x.date)}</small></li>`),'Booking, payment and charging alerts appear here.')}`}
+function helpView(){const lots=db.lots.map(l=>[l.id,l.name]),mine=db.feedback.filter(f=>f.userId===me);return `<div class="head"><h1>Help and feedback</h1></div><div class="halves"><section><div class="panel"><h2>Call an attendant</h2><p>For a stuck cable or a barrier that will not open.</p><form class="form" data-f="sos" style="margin-top:10px">${select('Lot','lot',lots,ui.lot)}${field('Bay','bay','text','required placeholder="A2"')}<div class="wide"><button class="btn" style="background:var(--red);border-color:var(--red)">Send help request</button></div></form></div></section>
+  <section class="panel"><h2>Rate a lot or report a problem</h2><form class="form" data-f="feedback">${select('Lot','lot',lots,ui.lot)}${select('Rating','rating',[[5,'5, very good'],[4,'4, good'],[3,'3, average'],[2,'2, poor'],[1,'1, very poor']],5)}<label class="field wide">Comment<textarea name="text" rows="3" required></textarea></label><div class="wide"><button class="btn go">Send feedback</button></div></form></section></div>
+  <section style="margin-top:30px"><h2>Your reports</h2>${list(mine.map(f=>`<li><span>${esc(f.text)}<br><small>${esc(get('lots',f.lotId).name)}, ${fmt(f.date)}</small></span>${tagFor(f.status)}</li>`),'Nothing sent yet.')}</section>`}
+function profileView(){const u=currentUser();return `<div class="head"><h1>My account</h1></div><div class="split"><section class="panel"><form class="form" data-f="profile">${field('Name','name','text',`value="${esc(u.name)}" required`,true)}${field('Email','email','email',`value="${esc(u.email)}" disabled`)}${field('Mobile','phone','tel',`value="${esc(u.phone)}" required maxlength="10"`)}${field('New password (leave blank to keep)','password','password','',true)}<div class="wide"><button class="btn go">Save changes</button></div></form></section><section><h2>Account</h2><p>Member since ${fmt(u.joined)}. Role: ${u.role}.</p>${u.role==='driver'?'<p style="margin:12px 0"><button class="btn red" data-a="deactivate">Deactivate account</button></p>':''}</section></div>`}
+
+/* Attendant, technician and administrator applications */
+const staffLot=()=>(db.staff.find(s=>s.userId===me)||{}).lotId||'L2';
+function gateView(){const lot=ui.lot,modes=[['Manual entry',1],['QR code',2],['RFID / FASTag',3],['ANPR camera',3]].filter(m=>m[1]<=db.release).map(m=>m[0]);if(!modes.includes(ui.mode))ui.mode=modes[0];
+  const waiting=db.reservations.filter(r=>r.status==='Booked'&&lotOf(r.slotId).id===lot),inside=db.sessions.filter(s=>!s.exit&&lotOf(s.slotId).id===lot);
+  const opt=waiting.map(r=>{const v=get('vehicles',r.vehicleId);return [r.id,`${r.id}, ${v.reg}, ${fmt(r.start)}`]});
+  const free=db.slots.filter(s=>s.lotId===lot&&!s.removed&&!['EV'].includes(s.type)&&bayState(s,clock(),clock()+HOUR)[0]==='free').map(s=>[s.id,s.no+', '+s.type]);
+  let reader='';
+  if(ui.mode==='Manual entry')reader=`<form class="form" data-f="manualIn">${field('Booking ID','code','text','required placeholder="BK1001"',true)}<div class="wide"><button class="btn go">Check in booking</button></div></form><h3 style="margin-top:22px">Walk-in driver</h3><form class="form" data-f="walkin">${field('Vehicle number','reg','text','required placeholder="TN09AB1234"')}${select('Free bay','slot',free.length?free:[['','No free bay']],'')}<div class="wide"><button class="btn">Allot bay and record entry</button></div></form>`;
+  if(ui.mode==='QR code')reader=opt.length?`<p>The scanner reads the code on the driver’s phone.</p><form class="form" data-f="qrIn">${select('Code presented','code',opt,'','',true)}<div class="wide"><button class="btn go">Scan code</button></div></form>`:empty('No bookings are waiting to enter.');
+  if(ui.mode==='RFID / FASTag')reader=`<form class="form" data-f="tagIn">${select('Tag held to reader','code',db.tags.map(t=>[t.code,t.code+', '+get('vehicles',t.vehicleId).reg]),'','',true)}<div class="wide"><button class="btn go">Read tag</button></div></form>`;
+  if(ui.mode==='ANPR camera')reader=`<p>Choose the car at the barrier. Correct the reading if the camera got it wrong.</p><form class="form" data-f="anprCapture">${select('Car at barrier','vehicle',db.vehicles.filter(v=>!v.removed).map(v=>[v.id,v.model+' at gate']),'','',true)}<div class="wide"><button class="btn">Capture plate</button></div></form>${ui.plate?`<form class="form" data-f="tagIn" style="margin-top:14px">${field('Plate read by camera','code','text',`value="${esc(ui.plate)}" required`,true)}<div class="wide"><button class="btn go">Confirm and open gate</button></div></form>`:''}`;
+  const sos=db.feedback.filter(f=>f.sos&&f.status==='Open');
+  return `<div class="head"><h1>Gate console</h1><form data-f="gateLot">${select('Gate at','lot',db.lots.map(l=>[l.id,l.name]),lot,'data-change="gateLot"')}</form></div>
+  ${sos.length?`<section style="margin-bottom:24px"><h2 style="color:var(--red)">Help requests</h2>${list(sos.map(f=>`<li><span><b>${esc(get('lots',f.lotId).name)}</b>, ${esc(f.text)}<br><small>${fmt(f.date)}</small></span><button class="btn sm" data-a="closeFb" data-id="${f.id}">Mark attended</button></li>`),'')}</section>`:''}
+  <div class="split"><section>${deck(lot,{action:'bayInfo'})}<h2 style="margin-top:28px">Vehicles inside (${inside.length})</h2>${list(inside.map(s=>`<li><span>${plate(get('vehicles',s.vehicleId))} <b style="margin-left:8px">Bay ${get('slots',s.slotId).no}</b><br><small>In at ${fmt(s.entry)} by ${s.mode}</small></span><button class="btn sm" data-a="leave" data-id="${s.id}">Check out</button></li>`),'The lot is empty.')}
+  <h2 style="margin-top:28px">Cash to collect</h2>${list(db.payments.filter(p=>p.status==='Unpaid'&&p.lotId===lot).map(p=>`<li><span>${esc((get('users',p.userId)||{name:'Walk-in driver'}).name)}<br><small>${fmt(p.billed)}</small></span><button class="btn go sm" data-a="cash" data-id="${p.id}">Collect ${money(p.total+(db.release>1?Rules.lateFee(p.billed,clock()):0))}</button></li>`),'No bills are waiting.')}</section>
+  <section class="panel"><h2>Entry</h2><div class="tabs">${modes.map(m=>`<button aria-selected="${ui.mode===m}" data-a="mode" data-id="${m}">${m}</button>`).join('')}</div>${reader}</section></div>`}
+const chargerRows=()=>db.chargers.map(c=>[`<b>${c.id}</b><br><small>${esc(lotOf(c.slotId).name)}, bay ${get('slots',c.slotId).no}</small>`,`${c.connector}, ${c.kw} kW`,tagFor(c.status),fmt(c.updated),c.status==='Charging'?'<small>In use</small>':`<span class="row"><select aria-label="Status of ${c.id}" data-change="chargerStatus" data-id="${c.id}" style="width:auto">${['Available','Faulty','Offline'].map(x=>`<option ${c.status===x?'selected':''}>${x}</option>`).join('')}</select></span>`]);
+function maintView(){return `<div class="head"><h1>Charger maintenance</h1><button class="btn go" data-a="newTicket">Report a fault</button></div><h2>Tickets</h2>${list(db.tickets.map(t=>`<li><span><b>${t.id}, ${t.chargerId}</b><br>${esc(t.issue)}<br><small>Reported ${fmt(t.reported)}${t.resolved?', resolved '+fmt(t.resolved):''}</small></span>${t.status==='Open'?`<button class="btn green sm" data-a="resolve" data-id="${t.id}">Mark repaired</button>`:tagFor(t.status)}</li>`),'No faults reported.')}<h2 style="margin-top:30px">Charger health</h2><p class="muted">Statuses follow the idea of OCPP messages from each charger. Values here are simulated.</p>${table(['Charger','Specification','Status','Last update','Set status'],chargerRows())}`}
+function barChart(data){const max=Math.max(1,...data.map(d=>d[1])),w=600/data.length;return `<svg class="chart" viewBox="0 0 600 220" role="img" aria-label="Bar chart">${data.map(([l,v],i)=>{const h=v/max*170;return `<rect x="${i*w+w*.18}" y="${190-h}" width="${w*.64}" height="${h}" fill="${i===data.length-1?'#f4c01e':'#172730'}"/><text x="${i*w+w/2}" y="${184-h}" text-anchor="middle" style="font-size:12px">${Math.round(v)}</text><text x="${i*w+w/2}" y="210" text-anchor="middle" style="font-size:12px">${l}</text>`}).join('')}</svg>`}
+function overviewView(){const paid=db.payments.filter(p=>p.status==='Paid'),today=new Date(clock()).toDateString(),days=[...Array(7)].map((_,i)=>new Date(clock()-(6-i)*DAY));
+  const bays=db.slots.filter(s=>!s.removed).length,occ=db.sessions.filter(s=>!s.exit).length;
+  return `<div class="head"><h1>Operations today</h1></div><div class="strip"><div><strong>${money(paid.filter(p=>new Date(p.date).toDateString()===today).reduce((a,b)=>a+b.total,0))}</strong>collected today</div><div><strong>${Math.round(occ/bays*100)}%</strong>bays occupied</div><div><strong>${db.chargers.filter(c=>c.status==='Charging').length} / ${db.chargers.length}</strong>chargers in use</div><div><strong>${db.tickets.filter(t=>t.status==='Open').length}</strong>open faults</div></div>
+  <div class="split"><section><h2>Revenue, last 7 days (₹)</h2>${barChart(days.map(d=>[d.toLocaleDateString('en-IN',{weekday:'short'}),paid.filter(p=>new Date(p.date).toDateString()===d.toDateString()).reduce((a,b)=>a+b.total,0)]))}<h2 style="margin-top:20px">Live floor</h2><form data-f="gateLot" style="margin-bottom:10px">${select('Lot','lot',db.lots.map(l=>[l.id,l.name]),ui.lot,'data-change="gateLot"')}</form>${deck(ui.lot,{action:'bayAdmin'})}<small>Select a bay to block or reopen it.</small></section>
+  <section><h2>Complaints and refunds</h2>${list([...db.refunds.filter(r=>r.status==='Waiting').map(r=>`<li><span><b>Refund ${money(r.amount)}</b><br><small>${esc(r.reason)}</small></span><span class="row"><button class="btn green sm" data-a="refundOk" data-id="${r.id}">Approve</button><button class="btn red sm" data-a="refundNo" data-id="${r.id}">Reject</button></span></li>`),...db.feedback.filter(f=>f.status==='Open').map(f=>`<li><span>${f.sos?'<span class="tag r">Help</span> ':`${f.rating} of 5. `}${esc(f.text)}<br><small>${esc(get('lots',f.lotId).name)}</small></span><button class="btn sm" data-a="closeFb" data-id="${f.id}">Close</button></li>`)],'Nothing is waiting for you.')}</section></div>`}
+function manageView(){const lot=ui.lot,slots=db.slots.filter(s=>s.lotId===lot&&!s.removed);return `<div class="head"><h1>Lots and bays</h1><button class="btn go" data-a="addLot">Add a parking lot</button></div>
+  <form data-f="gateLot" style="max-width:360px;margin-bottom:14px">${select('Lot','lot',db.lots.map(l=>[l.id,l.name]),lot,'data-change="gateLot"')}</form><div class="split"><section>${table(['Bay','Type','Charger','State',''],slots.map(s=>{const c=chargerAt(s.id);return [s.no,s.type,c?c.connector+', '+c.kw+' kW':'None',tagFor(s.blocked?'Blocked':bayState(s,clock(),clock()+HOUR)[1]),`<button class="link" data-a="bayAdmin" data-id="${s.id}">${s.blocked?'Reopen':'Block'}</button> <button class="link" data-a="removeBay" data-id="${s.id}">Remove</button>`]}),'This lot has no bays yet. Add one with the form.')}</section>
+  <section class="panel"><h2>Add a bay</h2><form class="form" data-f="addBay">${field('Bay number','no','text','required placeholder="D1"')}${select('Type','type',['Normal','EV','Accessible','Two-wheeler'],'Normal')}${select('Charger (EV bays)','connector',['CCS2','Type 2','Bharat AC-001'],'Type 2')}${field('Power in kW','kw','number','value="7.4" min="1" step="0.1"')}<div class="wide"><button class="btn go">Add bay</button></div></form></section></div>`}
+function tariffView(){const p=plan(),r3=db.release>2;return `<div class="head"><h1>Tariffs and offers</h1></div><div class="halves"><section class="panel"><h2>Pricing plan</h2><form class="form" data-f="tariff">${field('Parking per hour (₹)','parking','number',`value="${p.parking}" min="1" required`)}${field('Monthly pass (₹)','pass','number',`value="${p.pass}" min="1" required`)}${field('AC charging per kWh (₹)','ac','number',`value="${p.ac}" min="1" step="0.5" required`)}${field('DC charging per kWh (₹)','dc','number',`value="${p.dc}" min="1" step="0.5" required`)}<div class="wide"><button class="btn go">Save tariff</button></div></form></section>
+  <section>${r3?`<h2>Coupons</h2>${list(db.coupons.map(c=>`<li><span><b>${c.code}</b>, ${c.percent}% off<br><small>until ${fmt(c.to)}</small></span>${tagFor(c.to>clock()?'Available':'Expired')}</li>`),'No coupons.')}<form class="form" data-f="coupon" style="margin-top:14px">${field('Code','code','text','required')}${field('Discount %','percent','number','min="1" max="90" required')}${field('Valid for days','days','number','value="30" min="1" required')}<div style="align-self:end"><button class="btn">Add coupon</button></div></form>`:empty('Coupons arrive in Increment 3.')}</section></div>`}
+function peopleView(){return `<div class="head"><h1>People</h1></div><div class="split"><section><h2>Drivers</h2>${table(['Driver','Dues','State',''],db.users.filter(u=>u.role==='driver').map(u=>[`<b>${esc(u.name)}</b><br><small>${esc(u.email)}</small>`,money(dues(u.id)),tagFor(!u.active?'Deactivated':u.blockedUntil>clock()?'Restricted':'Active'),db.release>2?`<button class="link" data-a="${u.blockedUntil>clock()?'unblock':'block'}" data-id="${u.id}">${u.blockedUntil>clock()?'Lift restriction':'Restrict'}</button>`:'']))}</section>
+  <section>${db.release>1?`<h2>Staff</h2>${list(db.staff.map(s=>`<li><span><b>${esc(get('users',s.userId).name)}</b><br><small>${s.id}, ${s.designation}, ${esc(get('lots',s.lotId).name)}, ${s.shift} shift</small></span></li>`),'No staff.')}<form class="form panel" data-f="staff" style="margin-top:14px">${field('Name','name','text','required')}${field('Email','email','email','required')}${field('Mobile','phone','tel','required maxlength="10"')}${field('Temporary password','password','text','required')}${select('Role','role',['attendant','technician'],'attendant')}${select('Shift','shift',['Day','Night'],'Day')}${select('Lot','lot',db.lots.map(l=>[l.id,l.name]),ui.lot,'',true)}<div class="wide"><button class="btn go">Add staff member</button></div></form>`:empty('Staff management arrives in Increment 2.')}</section></div>`}
+function reportsView(){const from=clock()-ui.days*DAY,paid=db.payments.filter(p=>p.status==='Paid'&&p.date>=from),sum=a=>a.reduce((x,p)=>x+p.total,0);
+  const hours=[6,8,10,12,14,16,18,20,22].map(h=>[h+':00',db.reservations.filter(r=>{const x=new Date(r.start).getHours();return x>=h&&x<h+2}).length]);
+  return `<div class="head"><h1>Reports</h1><div class="row noprint"><form data-f="range">${select('Period','days',[[1,'Last 24 hours'],[7,'Last 7 days'],[30,'Last 30 days']],ui.days,'data-change="range"')}</form><button class="btn ghost" data-a="csv">Download CSV</button><button class="btn" data-a="print">Print or save PDF</button></div></div>
+  <div class="strip"><div><strong>${money(sum(paid))}</strong>revenue</div><div><strong>${paid.length}</strong>paid bills</div><div><strong>${Math.round(paid.reduce((a,p)=>a+(p.kwh||0),0))}</strong>kWh sold</div><div><strong>${db.penalties.filter(p=>p.date>=from).length}</strong>penalties</div></div>
+  <div class="halves"><section><h2>Revenue by lot</h2>${barChart(db.lots.map(l=>[l.area,sum(paid.filter(p=>p.lotId===l.id))]))}</section><section><h2>Bookings by start hour</h2>${barChart(hours)}</section><section><h2>Defaulters</h2>${table(['Driver','Due'],db.users.filter(u=>dues(u.id)>0).map(u=>[esc(u.name),money(dues(u.id))]),'No unpaid dues.')}</section>
+  <section><h2>Occupancy now</h2>${table(['Lot','Occupied','Free'],db.lots.map(l=>[esc(l.name),db.sessions.filter(s=>!s.exit&&lotOf(s.slotId).id===l.id).length,freeCount(l.id)]))}</section></div>`}
+const auditView=()=>`<div class="head"><h1>Audit log</h1></div>${table(['When','Who','What'],db.audit.map(a=>[fmt(a.date),esc((get('users',a.userId)||{}).name),esc(a.action)]),'Changes to tariffs, bays, refunds and restrictions are recorded here.')}`;
+
+/* Project demonstration: feature register, live test cases, data model and increments */
+const FEATURES=`User registration|1|driver|profile
+Login with CAPTCHA|1|out|
+OTP password reset|2|out|
+Role-based access|1|admin|overview
+Profile management|1|driver|profile
+Vehicle garage|1|driver|garage
+Search menu|1|driver|find
+Live availability view|1|driver|find
+Nearby lots on map|2|driver|map
+Connector compatibility check|2|driver|find
+Favourite locations|2|driver|find
+EV trip planner|3|driver|trip
+Navigate to slot|2|driver|bookings
+Reserve a slot|1|driver|find
+Modify booking|2|driver|bookings
+Cancel booking|1|driver|bookings
+Extend booking|2|driver|bookings
+Auto release on no-show|2|driver|bookings
+Waitlist / charger queue|3|driver|find
+Recurring booking|3|driver|find
+Walk-in parking|1|attendant|gate
+Manual check-in / check-out|1|attendant|gate
+QR code check-in|2|attendant|gate
+RFID / FASTag entry|3|attendant|gate
+ANPR number plate reading|3|attendant|gate
+Find my vehicle|2|driver|bookings
+Start / stop charging|2|driver|charge
+Live charging status|2|driver|charge
+Charge target|3|driver|charge
+Charge-complete alert|2|driver|alerts
+Charger health monitoring|3|technician|maint
+Tariff management|1|admin|tariffs
+Cost estimate|2|driver|find
+Combined invoice|1|driver|pay
+Multiple payment methods|1|driver|pay
+Wallet|2|driver|pay
+Penalty management|2|driver|pay
+Refunds|3|driver|pay
+Monthly pass|3|driver|pay
+Coupons and reward points|3|driver|pay
+Notifications|2|driver|alerts
+Ratings and complaints|3|driver|help
+SOS / help button|3|driver|help
+Maintenance tickets|3|technician|maint
+Lot, slot and charger management|1|admin|manage
+Staff management|2|admin|people
+Violation and blacklist|3|admin|people
+Reports dashboard|3|admin|reports
+Audit log|3|admin|audit`.split('\n').map((l,i)=>{const [name,inc,role,route]=l.split('|');return {id:'F'+String(i+1).padStart(2,'0'),name,inc:+inc,role,route}});
+let testResults=null;
+function runTests(){
+  const saved=db,savedOffset=offset,results=[];sandbox=true;
+  const base=new Date();base.setDate(base.getDate()+1);base.setHours(8,0,0,0);
+  const at=t=>offset=t-Date.now();
+  const rejects=fn=>{try{fn();return ''}catch(e){return e.message}};
+  const t=(id,name,fn)=>{at(+base);seed();try{const [pass,actual]=fn(+base);results.push({id,name,pass:!!pass,actual})}catch(e){results.push({id,name,pass:false,actual:'Error: '+e.message})}};
+  const book=(T,slot='L2-B2',h=1,len=1,userId='U1',vehicleId='V2')=>Svc.reserve({userId,vehicleId,slotId:slot,start:T+h*HOUR,end:T+(h+len)*HOUR});
+  const evIn=T=>{const r=book(T,'L2-A1',0,6,'U1','V1');return Svc.checkIn(r.id,'QR code')};
+  try{
+  t('TC01','Register with an email already in use',()=>{const m=rejects(()=>Svc.register({name:'Test User',email:'driver@demo.in',phone:'9876543210',password:'Pass1234'}));return [m.includes('already'),m]});
+  t('TC02','Wrong CAPTCHA',()=>{const ok=checkCaptcha('ZZZZZ','AB2CD');return [!ok,ok?'Accepted':'Refused']});
+  t('TC03','A fourth active booking',T=>{book(T,'L2-B2',1);book(T,'L2-B3',3);book(T,'L2-B4',5);const m=rejects(()=>book(T,'L2-B5',7));return [m.includes('limit'),m]});
+  t('TC04','Two users, same bay, overlapping time',T=>{book(T);Svc.addVehicle('U2',{reg:'TN01AA1111',model:'Swift',type:'Car',connector:''});const m=rejects(()=>book(T,'L2-B2',1.5,1,'U2',db.vehicles.at(-1).id));return [m.includes('Already'),m]});
+  t('TC05','Extend when the next period is free',T=>{const r=book(T);Svc.extend(r.id,60);return [r.end===T+3*HOUR,'New end '+fmt(r.end)]});
+  t('TC06','Extend when the next period is booked',T=>{const r=book(T);book(T,'L2-B2',2,1,'U2',(Svc.addVehicle('U2',{reg:'TN01AA2222',model:'Swift',type:'Car',connector:''})).id);const end=r.end,m=rejects(()=>Svc.extend(r.id,30));return [m&&r.end===end,m]});
+  t('TC07','A third extension',T=>{const r=book(T);Svc.extend(r.id,30);Svc.extend(r.id,30);const m=rejects(()=>Svc.extend(r.id,30));return [m.includes('only 2'),m]});
+  const late=mins=>T=>{const r=book(T,'L2-B2',0,1),s=Svc.checkIn(r.id,'Manual entry');at(r.end+mins*MIN);const fee=Svc.checkOut(s.id).lines.find(l=>l[0]==='Overstay');return fee?fee[1]:0};
+  t('TC08','Exit 10 minutes after booked end',T=>{const f=late(10)(T);return [f===0,'Penalty '+money(f)]});
+  t('TC09','Exit 50 minutes after booked end',T=>{const f=late(50)(T);return [f===60,'Penalty '+money(f)]});
+  t('TC10','Unplug 25 minutes after charging completes',T=>{const s=evIn(T),c=Svc.startCharge(s.id,{soc:20,targetPct:50});at(Svc.doneAt(c)+25*MIN);Svc.stopCharge(c.id);return [c.idle===30,'Idle fee '+money(c.idle)]});
+  t('TC11','DC charging of 18.5 kWh',()=>{const a=Rules.energyCharge(18.5,plan().dc);return [a===407,money(a)]});
+  t('TC12','Walk-in stays 2 h 05 min',T=>{const s=Svc.walkIn('TN33ZZ1234','L2-B3');at(T+125*MIN);const p=Svc.checkOut(s.id);return [p.total===120,money(p.total)]});
+  t('TC13','Cancel 45 and 10 minutes before start',T=>{const a=book(T,'L2-B2',1),b=book(T,'L2-B3',3);at(a.start-45*MIN);const x=Svc.cancel(a.id);at(b.start-10*MIN);const y=Svc.cancel(b.id);return [x===0&&y===20,money(x)+' and '+money(y)]});
+  t('TC14','Driver does not arrive',T=>{const r=book(T);at(r.start+16*MIN);Svc.tick();const f=db.penalties.find(p=>p.resId===r.id);return [r.status==='No-show'&&f&&f.amount===50,r.status+', fee '+money(f?f.amount:0)]});
+  t('TC15','Bill unpaid for 3 days and 15 days',T=>{const a=Rules.lateFee(T,T+3*DAY),b=Rules.lateFee(T,T+15*DAY);return [a===30&&b===100,money(a)+' and '+money(b)]});
+  t('TC16','Non-electric car selects a charging bay',T=>{const m=rejects(()=>book(T,'L2-A1'));return [m.includes('electric'),m]});
+  t('TC17','Code of a cancelled booking is scanned',T=>{const r=book(T,'L2-B2',0,1);Svc.cancel(r.id);const m=rejects(()=>Svc.checkIn(r.id,'QR code'));return [m.includes('cancelled'),m]});
+  t('TC18','Charger marked faulty',T=>{Svc.report('CH-L2-1','Cable damaged','U5');const m=rejects(()=>book(T,'L2-A1',1,1,'U1','V1'));return [m&&db.tickets[0].chargerId==='CH-L2-1',m+' Ticket '+db.tickets[0].id]});
+  }finally{db=saved;offset=savedOffset;sandbox=false}
+  return results}
+const MODEL={users:'User',vehicles:'Vehicle',lots:'Parking lot',slots:'Parking slot',reservations:'Reservation',sessions:'Parking session',chargers:'Charger',chargingSessions:'Charging session',plans:'Pricing plan',payments:'Payment',staff:'Staff',tags:'Access tag',passes:'Subscription pass',waitlist:'Waitlist',penalties:'Penalty',walletTxns:'Wallet transaction',coupons:'Coupon',notifications:'Notification',feedback:'Feedback',tickets:'Maintenance ticket'};
+function projectView(){const passed=testResults&&testResults.filter(r=>r.pass).length;return `<div class="head"><h1>Project demonstration</h1><p class="muted">Software Engineering, Experiment 2: Incremental Process Model</p></div>
+  <section><h2>Increments</h2><p>Switch the release to show the system as it stood after each increment.</p><div class="row" style="margin-top:10px">${[[1,'Increment 1: core product'],[2,'Increment 2: charging and self-service'],[3,'Increment 3: automation and management']].map(([n,l])=>`<button class="btn ${db.release===n?'go':'ghost'}" data-a="release" data-id="${n}" aria-pressed="${db.release===n}">${l}</button>`).join('')}</div></section>
+  <section><div class="row between"><h2>Test cases</h2><button class="btn" data-a="tests">Run all 18 tests</button></div>${testResults?`<p><b>${passed} of ${testResults.length} passed.</b> Tests run on a separate copy of the data.</p>${table(['ID','Test case','Actual result','Verdict'],testResults.map(r=>[r.id,r.name,esc(r.actual),`<span class="tag ${r.pass?'g':'r'}">${r.pass?'Pass':'Fail'}</span>`]))}`:empty('Run the tests to check every business rule against the live code.')}</section>
+  <section><h2>Feature register (${FEATURES.length})</h2>${table(['ID','Feature','Increment','Used by',''],FEATURES.map(f=>[f.id,f.name,f.inc,f.role==='out'?'Sign-in screen':f.role,f.inc<=db.release?`<button class="link" data-a="try" data-id="${f.id}">Open</button>`:'<small>Not yet released</small>']))}</section>
+  <section><h2>Data model (20 entities)</h2>${table(['Entity','Records','Fields'],Object.entries(MODEL).map(([k,n])=>[n,db[k].length,`<small>${db[k][0]?Object.keys(db[k][0]).join(', '):'created on first use'}</small>`]))}</section>`}
+
+/* Router, event handling and start-up */
+const NAV={driver:[['find','Find a bay','p',1],['map','Nearby','map',2],['bookings','My bookings','ticket',1],['charge','Charging','bolt',2],['pay','Payments','card',1],['garage','My vehicles','car',1],['trip','Trip planner','route',3],['alerts','Alerts','bell',2],['help','Help','help',3],['profile','Account','user',1]],
+  attendant:[['gate','Gate console','gate',1],['profile','Account','user',1]],technician:[['maint','Maintenance','tool',3],['profile','Account','user',1]],
+  admin:[['overview','Overview','chart',1],['manage','Lots and bays','p',1],['gate','Gate','gate',1],['tariffs','Tariffs','card',1],['people','People','user',1],['maint','Maintenance','tool',3],['reports','Reports','list',3],['audit','Audit log','check',3]]};
+const VIEWS={find:findView,map:mapView,bookings:bookingsView,charge:chargeView,pay:payView,garage:garageView,trip:tripView,alerts:alertsView,help:helpView,profile:profileView,gate:gateView,maint:maintView,overview:overviewView,manage:manageView,tariffs:tariffView,people:peopleView,reports:reportsView,audit:auditView,project:projectView};
+const route=()=>location.hash.slice(1);
+const go=r=>{if(route()===r)render();else location.hash=r};
+function render(){
+  const u=currentUser(),app=$('#app');
+  if(!u){app.innerHTML=authView();drawCaptcha();return}
+  const nav=NAV[u.role].filter(n=>n[3]<=db.release).concat([['project','Project demo','list',1]]);
+  let r=route();if(!nav.some(n=>n[0]===r))r=nav[0][0];
+  const unread=db.notifications.filter(n=>n.userId===u.id&&!n.read).length,y=scrollY;
+  app.innerHTML=`<header class="top"><div class="bar"><a class="brand" href="#${nav[0][0]}"><span class="sign">${icon('p')}</span>EV Charging &amp; Smart Parking Management System</a><button class="btn sm clock" data-a="clock">${icon('clock')} ${fmt(clock())}</button><span>${esc(u.name)}</span><button class="btn sm" data-a="logout">${icon('out')} Sign out</button></div>
+  <nav class="nav" aria-label="Main">${nav.map(n=>`<a href="#${n[0]}" ${n[0]===r?'aria-current="page"':''}>${icon(n[2])}${n[1]}${n[0]==='alerts'&&unread?`<span class="badge">${unread}</span>`:''}</a>`).join('')}</nav></header><main>${VIEWS[r]()}</main>`;
+  scrollTo(0,y)}
+const methods=()=>db.release>1?['UPI','Card','FASTag','Wallet','Cash']:['Cash','UPI'];
+function payDialog(kind,id){const x=get(kind,id),amt=(x.total||x.amount)+(db.release>1?Rules.lateFee(x.billed||x.date,clock()):0);modal('Pay '+money(amt),`<form class="form" data-f="pay"><input type="hidden" name="kind" value="${kind}"><input type="hidden" name="id" value="${id}">${select('Payment method','method',methods(),methods()[0],'',true)}<p class="wide muted">Test mode: no money moves and no card details are asked.</p><div class="wide"><button class="btn go">Pay now</button></div></form>`)}
+function invoice(id){const p=get('payments',id);modal('Receipt '+p.id,`<div class="receipt"><p class="muted">${fmt(p.billed)}, ${esc(p.purpose)}</p>${p.lines.map(l=>`<div><span>${esc(l[0])}</span><b>${money(l[1])}</b></div>`).join('')}<div class="total"><span>Total</span><span>${money(p.total)}</span></div><p>${tagFor(p.status)} ${p.method?'by '+esc(p.method):''}</p></div><div class="row" style="margin-top:12px">${p.status==='Unpaid'&&p.userId===me?`<button class="btn go" data-a="payNow" data-kind="payments" data-id="${p.id}">Pay now</button>`:''}${p.status==='Paid'&&p.userId===me&&db.release>2&&!db.refunds.some(r=>r.paymentId===p.id)?`<button class="btn ghost" data-a="askRefund" data-id="${p.id}">Ask for a refund</button>`:''}</div>`)}
+const ACTIONS={
+  close:closeModal, newCaptcha:drawCaptcha,
+  authTab:d=>{authTab=d.id;render()},
+  fill:d=>{if(authTab!=='login'){authTab='login';render()}$('[name=id]').value=d.id;$('[name=password]').value='Demo@123';$('[name=captcha]').focus();toast('Now type the CAPTCHA and sign in.')},
+  forgot:()=>modal('Reset password',db.release<2?'<p>Ask the lot admin to reset your password. OTP reset arrives in Increment 2.</p>':`<form class="form" data-f="otpSend">${field('Registered email or mobile','id','text','required',true)}<div class="wide"><button class="btn go">Send code</button></div></form>`),
+  logout:()=>{setUser(null);location.hash='';render()},
+  lot:d=>{ui.lot=d.id;ui.q='';ui.sel='';render()}, openLot:d=>{ui.lot=d.id;ui.q='';ui.sel='';go('find')},
+  pick:d=>{const why=Svc.clash(d.id,ui.start,ui.end,get('vehicles',ui.vehicle));if(why){ui.sel='';render();toast(why,true);return}ui.sel=d.id;render()},
+  fav:d=>{const f=currentUser().favs;f.includes(d.id)?f.splice(f.indexOf(d.id),1):f.push(d.id);render()},
+  queue:()=>{const v=get('vehicles',ui.vehicle);Svc.joinWaitlist(me,ui.lot,ui.type||(v.ev?'EV':v.type==='Two-wheeler'?'Two-wheeler':'Normal'));toast('You are in the queue. We will alert you.');go('bookings')},
+  cancel:d=>{const r=get('reservations',d.id),fee=db.release>1?Rules.cancelFee(r.start,clock()):0;modal('Cancel '+r.id+'?',`<p>${fee?`A late cancellation fee of ${money(fee)} will be added.`:'There is no fee at this time.'}</p><form class="form" data-f="cancel" style="margin-top:10px"><input type="hidden" name="id" value="${r.id}">${select('Reason','reason',['Change of plan','Found another place','Vehicle problem'],'','',true)}<div class="wide"><button class="btn red">Cancel booking</button></div></form>`)},
+  extend:d=>modal('Extend '+d.id,`<form class="form" data-f="extend"><input type="hidden" name="id" value="${d.id}">${select('Add time','mins',[[30,'30 minutes'],[60,'1 hour'],[120,'2 hours']],30,'',true)}<div class="wide"><button class="btn go">Extend booking</button></div></form>`),
+  modify:d=>{const r=get('reservations',d.id);modal('Change '+r.id,`<form class="form" data-f="modify"><input type="hidden" name="id" value="${r.id}">${select('Vehicle','vehicle',myVehicles().map(v=>[v.id,v.reg]),r.vehicleId,'',true)}${field('From','start','datetime-local',`value="${localInput(r.start)}"`)}${field('To','end','datetime-local',`value="${localInput(r.end)}"`)}<div class="wide"><button class="btn go">Save new time</button></div></form>`)},
+  selfScan:d=>{Svc.checkIn(d.id,db.release>1?'QR code':'Manual entry');toast('Gate open. You are checked in.');render()},
+  where:d=>{const s=get('sessions',d.id);modal('Your vehicle is in bay '+get('slots',s.slotId).no,deck(lotOf(s.slotId).id,{mark:s.slotId,action:'close'}))},
+  leave:d=>{const q=Svc.quote(d.id);modal('Check out',`<div class="receipt">${q.lines.map(l=>`<div><span>${esc(l[0])}</span><b>${money(l[1])}</b></div>`).join('')}<div class="total"><span>Total</span><span>${money(q.total)}</span></div></div><form class="form" data-f="checkout" style="margin-top:12px"><input type="hidden" name="id" value="${d.id}">${db.release>2?field('Coupon code (optional)','coupon','text','',true):''}<div class="wide"><button class="btn go">Confirm exit</button></div></form>`)},
+  stop:d=>{Svc.stopCharge(d.id);toast('Charger unplugged.');render()},
+  payNow:d=>payDialog(d.kind,d.id), cash:d=>{const a=Svc.pay('payments',d.id,'Cash');toast(money(a)+' collected.');render()},
+  invoice:d=>invoice(d.id),
+  askRefund:d=>modal('Ask for a refund',`<form class="form" data-f="refund"><input type="hidden" name="id" value="${d.id}">${select('Reason','reason',['Charger failed during session','Wrong amount charged','Charged twice'],'','',true)}<div class="wide"><button class="btn go">Send request</button></div></form>`),
+  refundOk:d=>{const r=get('refunds',d.id);r.status='Approved';get('users',r.userId).wallet+=r.amount;db.walletTxns.unshift({id:uid('WT'),userId:r.userId,type:'Credit',amount:r.amount,date:clock()});notify(r.userId,'Refund',money(r.amount)+' added to your wallet.');audit(me,'Approved refund '+r.id);render()},
+  refundNo:d=>{const r=get('refunds',d.id);r.status='Rejected';notify(r.userId,'Refund','Your refund request was rejected.');audit(me,'Rejected refund '+r.id);render()},
+  redeem:()=>{Svc.redeem(me);toast('₹20 added to your wallet.');render()},
+  addTag:d=>{db.tags.push({id:uid('T'),vehicleId:d.id,type:'FASTag',code:'FT-'+uid(''),issued:clock(),expires:clock()+730*DAY});toast('FASTag linked (simulated).');render()},
+  removeVehicle:d=>{need(!db.reservations.some(r=>r.vehicleId===d.id&&active(r))&&!openSession(s=>s.vehicleId===d.id),'Finish or cancel its bookings first.');modal('Remove vehicle?',`<button class="btn red" data-a="removeYes" data-id="${d.id}">Remove vehicle</button>`)},
+  removeYes:d=>{get('vehicles',d.id).removed=true;closeModal();render()},
+  readAll:()=>{db.notifications.filter(n=>n.userId===me).forEach(n=>n.read=true);render()},
+  deactivate:()=>{need(!db.reservations.some(r=>r.userId===me&&active(r))&&!dues(me),'Finish bookings and clear dues first.');modal('Deactivate account?','<p>You will not be able to sign in again.</p><button class="btn red" data-a="deactivateYes">Deactivate my account</button>')},
+  deactivateYes:()=>{currentUser().active=false;closeModal();ACTIONS.logout()},
+  mode:d=>{ui.mode=d.id;ui.plate='';render()},
+  bayInfo:d=>{const s=get('slots',d.id),[, label,v]=bayState(s,clock(),clock()+HOUR);toast(`Bay ${s.no}: ${label}${v?', '+v.reg:''}`)},
+  bayAdmin:d=>{const s=get('slots',d.id);need(s.blocked||!openSession(x=>x.slotId===s.id),'A vehicle is parked there.');need(s.blocked||!db.reservations.some(r=>r.slotId===s.id&&active(r)),'This bay has an active booking.');s.blocked=!s.blocked;audit(me,(s.blocked?'Blocked bay ':'Reopened bay ')+s.id);render()},
+  removeBay:d=>{need(!db.reservations.some(r=>r.slotId===d.id&&active(r))&&!openSession(x=>x.slotId===d.id),'This bay is in use.');modal('Remove bay?',`<button class="btn red" data-a="removeBayYes" data-id="${d.id}">Remove bay</button>`)},
+  removeBayYes:d=>{get('slots',d.id).removed=true;audit(me,'Removed bay '+d.id);closeModal();render()},
+  addLot:()=>modal('Add a parking lot',`<form class="form" data-f="addLot">${field('Name','name','text','required',true)}${field('Area','area','text','required',true)}${field('Opens (hour)','open','number','value="0" min="0" max="23" required')}${field('Closes (hour)','close','number','value="24" min="1" max="24" required')}<div class="wide"><button class="btn go">Add lot</button></div></form>`),
+  newTicket:()=>modal('Report a fault',`<form class="form" data-f="ticket">${select('Charger','charger',db.chargers.filter(c=>c.status!=='Charging').map(c=>[c.id,c.id+', '+c.connector]),'','',true)}${field('What is wrong?','issue','text','required',true)}<div class="wide"><button class="btn go">Create ticket</button></div></form>`),
+  resolve:d=>{Svc.resolve(d.id,me);toast('Charger is available again.');render()},
+  closeFb:d=>{get('feedback',d.id).status='Closed';render()},
+  block:d=>modal('Restrict driver',`<form class="form" data-f="block"><input type="hidden" name="id" value="${d.id}">${select('Violation','why',['Repeated no-show','Unpaid dues','Blocking a charger'],'')}${field('Days','days','number','value="7" min="1" max="90" required')}<div class="wide"><button class="btn red">Restrict new bookings</button></div></form>`),
+  unblock:d=>{get('users',d.id).blockedUntil=0;audit(me,'Lifted restriction on '+d.id);render()},
+  csv:()=>{download('payments-report.csv',['Payment,Date,Purpose,Amount,Method,Status,kWh',...db.payments.filter(p=>p.billed>=clock()-ui.days*DAY).map(p=>[p.id,fmt(p.billed).replace(/,/g,''),p.purpose,p.total,p.method,p.status,p.kwh||0].join(','))].join('\n'))},
+  print:()=>print(),
+  clock:()=>modal('Demo clock',`<p>Move time forward to show reminders, no-shows, overstay, idle and late fees.</p><p class="big" style="margin:10px 0">${fmt(clock())}</p><div class="row">${[[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[1440,'1 day']].map(([m,l])=>`<button class="btn sm" data-a="advance" data-id="${m}">Forward ${l}</button>`).join('')}<button class="btn ghost sm" data-a="advance" data-id="0">Back to real time</button></div><p style="margin-top:18px"><button class="btn red sm" data-a="reset">Reset all demo data</button></p>`),
+  advance:d=>{offset=+d.id?offset+d.id*MIN:0;Svc.tick();render();ACTIONS.clock()},
+  reset:()=>{offset=0;seed();setUser(null);closeModal();location.hash='';render();toast('Demo data restored.')},
+  release:d=>{db.release=+d.id;testResults=null;render();toast('Showing Increment '+d.id)},
+  tests:()=>{testResults=runTests();render()},
+  try:d=>{const f=FEATURES.find(x=>x.id===d.id);if(f.role==='out'){ACTIONS.logout();toast(f.id==='F03'?'Select “Forgot password?” to try the OTP reset.':'Type the CAPTCHA to sign in.');return}
+    const cur=currentUser();if(cur.role!==f.role&&!(cur.role==='admin'&&NAV.admin.some(n=>n[0]===f.route))){setUser(get('users',{driver:'U1',attendant:'U3',admin:'U4',technician:'U5'}[f.role]));toast('Switched to the demo '+f.role+' account.')}go(f.route)}
+};
+const FORMS={
+  login:v=>{if(!checkCaptcha(v.captcha,captchaCode)){drawCaptcha();$('[name=captcha]').value='';fail('The characters do not match. Try the new code.')}let u;try{u=Svc.login(v.id,v.password)}catch(e){drawCaptcha();throw e}setUser(u);ui.sel='';ui.lot=u.role==='driver'?'L2':(db.staff.find(s=>s.userId===u.id)||{}).lotId||'L2';go(NAV[u.role].find(n=>n[3]<=db.release)[0])},
+  register:v=>{if(!checkCaptcha(v.captcha,captchaCode)){drawCaptcha();fail('The characters do not match. Try the new code.')}setUser(Svc.register(v));toast('Account created. Add your vehicle next.');go('garage')},
+  otpSend:v=>{const u=db.users.find(x=>x.email===v.id.trim().toLowerCase()||x.phone===v.id.trim());need(u,'No account uses that email or number.');otp={user:u.id,code:String(100000+Math.random()*900000|0),until:clock()+5*MIN,tries:0};toast(`Demo SMS: your code is ${otp.code}`);modal('Enter the code',`<form class="form" data-f="otpCheck">${field('6-digit code (valid 5 minutes)','code','text','required inputmode="numeric"',true)}${field('New password','password','password','required',true)}<div class="wide"><button class="btn go">Set new password</button></div></form>`)},
+  otpCheck:v=>{need(otp&&clock()<otp.until&&otp.tries++<3,'That code has expired. Request a new one.');need(v.code===otp.code,'Incorrect code.');need(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(v.password),'Password needs 8 or more characters with a letter and a number.');get('users',otp.user).pass=hash(v.password);otp=null;closeModal();toast('Password changed. Sign in now.')},
+  search:v=>{ui.q=(v.q||'').trim();if(v.lot!==ui.lot){ui.sel=''}ui.lot=v.lot;ui.type=v.type;ui.conn=v.conn||'';ui.free=!!v.free;render()},
+  window:()=>{},
+  book:(v,form)=>{need(ui.sel,'Select a bay first.');const args={userId:me,vehicleId:v.vehicle,slotId:ui.sel,start:+new Date(v.start),end:+new Date(v.end)},days=[...form.querySelectorAll('[name=day]:checked')].map(x=>+x.value);
+    if(days.length){const r=Svc.recurring(args,days);toast(`${r.made.length} booking(s) made${r.skipped.length?', '+r.skipped.length+' skipped: '+r.skipped[0]:''}.`)}else{Svc.reserve(args);toast('Bay reserved.')}ui.sel='';go('bookings')},
+  cancel:v=>{const fee=Svc.cancel(v.id,v.reason);closeModal();toast(fee?`Cancelled. ${money(fee)} added to dues.`:'Booking cancelled.');render()},
+  extend:v=>{Svc.extend(v.id,+v.mins);closeModal();toast('Booking extended.');render()},
+  modify:v=>{Svc.modify(v.id,{vehicleId:v.vehicle,start:+new Date(v.start),end:+new Date(v.end)});closeModal();toast('Booking updated.');render()},
+  charge:v=>{Svc.startCharge(v.session,{soc:v.soc,targetPct:v.target});toast('Charging started.');render()},
+  checkout:v=>{const p=Svc.checkOut(v.id,v.coupon);render();invoice(p.id)},
+  pay:v=>{const a=Svc.pay(v.kind,v.id,v.method);closeModal();toast(money(a)+' paid.');render()},
+  topup:v=>{Svc.topUp(me,v.amount);toast('Money added.');render()},
+  pass:v=>{Svc.buyPass(me,v.lot);toast('Pass active for 30 days.');render()},
+  refund:v=>{const p=get('payments',v.id);db.refunds.push({id:uid('RF'),paymentId:p.id,userId:me,amount:p.total,reason:v.reason,status:'Waiting'});closeModal();toast('Refund request sent to the admin.')},
+  vehicle:v=>{Svc.addVehicle(me,v);toast('Vehicle added.');render()},
+  from:()=>{},gateLot:()=>{},range:()=>{},
+  trip:v=>{ui.trip=planTrip(v.vehicle,v.from,v.to,Math.min(100,Math.max(10,+v.soc||0)));render()},
+  sos:v=>{db.feedback.unshift({id:uid('FB'),userId:me,lotId:v.lot,sos:true,rating:0,text:'Help needed at bay '+v.bay.trim().toUpperCase(),date:clock(),status:'Open'});toast('The attendant has been alerted.');render()},
+  feedback:v=>{need(v.text.trim(),'Write a short comment.');db.feedback.unshift({id:uid('FB'),userId:me,lotId:v.lot,rating:+v.rating,text:v.text.trim(),date:clock(),status:'Open'});toast('Feedback sent.');render()},
+  profile:v=>{const u=currentUser();need(v.name.trim().length>1,'Enter your name.');need(/^[6-9]\d{9}$|^90000\d{5}$/.test(v.phone),'Enter a 10-digit mobile number.');need(!db.users.some(x=>x.id!==u.id&&x.phone===v.phone),'That number is in use.');if(v.password){need(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(v.password),'Password needs 8 or more characters with a letter and a number.');u.pass=hash(v.password)}u.name=v.name.trim();u.phone=v.phone;u.updated=clock();toast('Changes saved.');render()},
+  manualIn:v=>{Svc.checkIn(v.code,'Manual entry');toast('Entry recorded.');render()},
+  walkin:v=>{need(v.slot,'No free bay to allot.');Svc.walkIn(v.reg,v.slot);toast('Walk-in entry recorded.');render()},
+  qrIn:v=>{Svc.checkIn(v.code,'QR code');toast('Code accepted. Gate open.');render()},
+  anprCapture:v=>{ui.plate=get('vehicles',v.vehicle).reg;render()},
+  tagIn:v=>{const car=Svc.findByVehicle(v.code),mode=ui.mode,s=openSession(x=>x.vehicleId===car.id);ui.plate='';if(s){ACTIONS.leave({id:s.id});return}
+    const r=db.reservations.find(r=>r.vehicleId===car.id&&r.status==='Booked'&&lotOf(r.slotId).id===ui.lot&&clock()>=r.start-15*MIN);need(r,'No booking for this vehicle right now. Record it as a walk-in.');Svc.checkIn(r.id,mode);toast(car.reg+' checked in.');render()},
+  addBay:v=>{const no=v.no.trim().toUpperCase();need(/^[A-Z]\d{1,2}$/.test(no),'Use a letter and a number, like D1.');need(!db.slots.some(s=>s.lotId===ui.lot&&s.no===no&&!s.removed),'That bay number exists.');let id=ui.lot+'-'+no;if(get('slots',id))id+=uid('-');db.slots.push({id,lotId:ui.lot,no,type:v.type,blocked:false});if(v.type==='EV'){need(+v.kw>0,'Enter the charger power.');db.chargers.push({id:'CH-'+id,slotId:id,name:'Charger '+no,kind:+v.kw>=15?'DC':'AC',connector:v.connector,kw:+v.kw,status:'Available',updated:clock()})}audit(me,'Added bay '+id);toast('Bay added.');render()},
+  addLot:v=>{need(+v.close>+v.open,'Closing hour must be after opening hour.');const id=uid('L');db.lots.push({id,name:v.name.trim(),area:v.area.trim(),lat:12.95,lng:80.2,open:+v.open,close:+v.close});ui.lot=id;audit(me,'Added lot '+v.name);closeModal();toast('Lot added. Add its bays.');render()},
+  tariff:v=>{['parking','ac','dc','pass'].forEach(k=>{need(+v[k]>0,'Rates must be above zero.')});['parking','ac','dc','pass'].forEach(k=>plan()[k]=+v[k]);audit(me,`Tariff changed: parking ${v.parking}, AC ${v.ac}, DC ${v.dc}`);toast('Tariff saved.');render()},
+  coupon:v=>{const code=v.code.trim().toUpperCase();need(/^[A-Z0-9]{3,12}$/.test(code),'Use 3 to 12 letters or numbers.');need(!db.coupons.some(c=>c.code===code),'That code exists.');db.coupons.push({id:uid('C'),code,percent:Math.min(90,+v.percent),from:clock(),to:clock()+v.days*DAY});audit(me,'Added coupon '+code);render()},
+  staff:v=>{const u=Svc.register(v);u.role=v.role;db.staff.push({id:uid('EMP'),userId:u.id,lotId:v.lot,designation:v.role==='attendant'?'Attendant':'Technician',shift:v.shift});audit(me,'Added staff '+u.name);toast('Staff member added.');render()},
+  ticket:v=>{Svc.report(v.charger,v.issue,me);closeModal();toast('Ticket created. Bay removed from booking.');render()},
+  block:v=>{const u=get('users',v.id);u.blockedUntil=clock()+v.days*DAY;notify(u.id,'Restriction',`${v.why}: new bookings paused for ${v.days} days.`);audit(me,`Restricted ${u.name}: ${v.why}`);closeModal();render()}
+};
+function guard(fn){try{fn();if(db)save()}catch(e){toast(e.message,true)}}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;guard(()=>ACTIONS[el.dataset.a](el.dataset))});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-f]');if(!f)return;e.preventDefault();guard(()=>FORMS[f.dataset.f](Object.fromEntries(new FormData(f)),f))});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(!el)return;const form=el.closest('form'),k=el.dataset.change;guard(()=>{
+  if(k==='chargerStatus'){const c=get('chargers',el.dataset.id);c.status=el.value;c.updated=clock();audit(me,c.id+' set to '+el.value);render();return}
+  const v=Object.fromEntries(new FormData(form));
+  if(k==='search'){FORMS.search(v);return}
+  if(k==='window'){ui.vehicle=v.vehicle;const s=+new Date(v.start),en=+new Date(v.end);if(s&&en){ui.start=s;ui.end=en>s?en:s+HOUR}ui.sel=ui.sel&&!Svc.clash(ui.sel,ui.start,ui.end,get('vehicles',ui.vehicle))?ui.sel:''}
+  if(k==='from')ui.from=v.from;if(k==='gateLot'){ui.lot=v.lot;ui.plate=''}if(k==='range')ui.days=+v.days;render()})});
+addEventListener('hashchange',()=>{closeModal();scrollTo(0,0);render()});
+/* refresh live screens without interrupting typing */
+setInterval(()=>{if(!db||!currentUser())return;const changed=Svc.tick();if(changed)save();const busy=$('#modal').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);if(!busy&&(changed||['charge'].includes(route())))render()},5000);
+load();try{const id=sessionStorage.getItem('evcsp-user');if(id&&db.users.some(u=>u.id===id))me=id}catch(e){}
+Svc.tick();render();
+</script>
+</body>
+</html>

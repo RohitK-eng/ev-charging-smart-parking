@@ -1,0 +1,19 @@
+/* Shared interface helpers */
+const $=(s,el=document)=>el.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICONS={p:'M7 21V3h6a5.5 5.5 0 010 11H7',bolt:'M13 2L4 14h7l-1 8 9-12h-7z',map:'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',ticket:'M3 8V5h18v3a3 3 0 000 6v5H3v-5a3 3 0 000-6zM14 5v14',card:'M3 6h18v12H3zM3 10h18M7 15h4',car:'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3',bell:'M6 17V10a6 6 0 0112 0v7l2 1H4zM10 21h4',help:'M12 3a9 9 0 100 18 9 9 0 000-18zM9.5 9a2.5 2.5 0 114 2c-1 .7-1.5 1-1.5 2.5M12 17v.5',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',gate:'M4 21V6h4v15M8 8l13 2-1 3-12-2M3 21h7',chart:'M4 20V4M4 20h17M8 16v-5M13 16V7M18 16v-3',tool:'M14 6a4 4 0 005 5l-9 9-4-4 9-9zM14 6l3-3',list:'M9 6h12M9 12h12M9 18h12M4 6h.5M4 12h.5M4 18h.5',check:'M4 12l5 5L20 6',route:'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',out:'M10 4H4v16h6M15 8l4 4-4 4M9 12h10'};
+const icon=n=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const plate=v=>`<span class="plate ${v.ev?'ev':''}">${esc(v.reg.replace(/^(..)(\d+)([A-Z]+)(\d{4})$/,'$1 $2 $3 $4'))}</span>`;
+const carSvg=(color,ghost)=>`<svg class="car" viewBox="0 0 40 68" aria-hidden="true"><rect x="5" y="2" width="30" height="64" rx="12" fill="${ghost?'none':color}" stroke="${color}" stroke-width="2" ${ghost?'stroke-dasharray="4 3"':''}/><path d="M10 20q10-6 20 0l-2 9H12zM12 47h16l1 7q-9 4-18 0z" fill="${ghost?color:'#22343e'}" opacity="${ghost?.5:1}"/></svg>`;
+const tagFor=s=>`<span class="tag ${({Paid:'g',Completed:'g',Available:'g',Resolved:'g','Checked in':'g',Booked:'y',Unpaid:'r',Faulty:'r','No-show':'r',Open:'r',Charging:'y',Waiting:'y',Offered:'g'})[s]||''}">${esc(s)}</span>`;
+const empty=t=>`<div class="empty">${t}</div>`;
+const list=(items,none)=>items.length?`<ul class="list">${items.join('')}</ul>`:empty(none);
+const table=(head,rows,none='Nothing to show yet.')=>rows.length?`<div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:empty(none);
+const field=(label,name,type='text',extra='',wide)=>`<label class="field ${wide?'wide':''}">${label}<input name="${name}" type="${type}" ${extra}></label>`;
+const select=(label,name,opts,val,extra='',wide)=>`<label class="field ${wide?'wide':''}">${label}<select name="${name}" ${extra}>${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
+const localInput=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
+function toast(msg,bad){const d=document.createElement('div');d.className='toast'+(bad?' bad':'');d.setAttribute('role',bad?'alert':'status');d.textContent=msg;const box=$('#toasts');while(box.children.length>2)box.firstChild.remove();box.append(d);setTimeout(()=>d.remove(),bad?6000:4000)}
+function modal(title,body){const d=$('#modal');d.innerHTML=`<div class="row between"><h2>${title}</h2><button class="btn ghost sm" data-a="close">Close</button></div>${body}`;if(!d.open)d.showModal();if(typeof drawCaptcha==='function')drawCaptcha()}
+const closeModal=()=>{const d=$('#modal');if(d.open)d.close()};
+function qr(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createImgTag(4,4,'Gate code '+text)}catch(e){return `<div class="big">${esc(text)}</div><small>Show this code at the gate</small>`}}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
